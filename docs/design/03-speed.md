@@ -42,7 +42,7 @@ formatting in Python, and table detection over vector graphics, one page at a ti
 
 ## The single-thread rule
 
-The owner's standing rule: leafmark must also win on one core, not only on all of them. Every
+A design rule: leafmark must also win on one core, not only on all of them. Every
 benchmark is reported at `threads=1` and at all cores, separately, and the README headline is the
 single-threaded number. Profiling (`cargo flamegraph` / `samply` on `leafmark-cli --threads 1`)
 drives each optimisation; no optimisation is merged without a before/after line in
