@@ -1,0 +1,32 @@
+[package]
+name = "leafmark"
+description = "Pure-Rust PDF text and Markdown extraction, compatible with pymupdf4llm and PyMuPDF's text API"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+documentation = "https://docs.rs/leafmark"
+readme = "../../README.md"
+keywords = ["pdf", "markdown", "text-extraction", "pymupdf", "llm"]
+categories = ["text-processing", "parser-implementations", "wasm", "no-std"]
+
+[features]
+default = ["std", "parallel"]
+std = ["hayro-syntax/std", "ttf-parser/std"]
+parallel = ["std", "dep:rayon"]
+
+[dependencies]
+hayro-syntax = { version = "0.8", default-features = false }
+ttf-parser = { version = "0.25", default-features = false, features = ["opentype-layout", "glyph-names", "no-std-float"] }
+# Float functions (sqrt, atan2, round) in no_std builds.
+libm = "0.2"
+rayon = { version = "1.10", optional = true }
+
+[dev-dependencies]
+proptest = "1"
+
+[lints]
+workspace = true
