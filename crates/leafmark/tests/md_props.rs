@@ -2,8 +2,8 @@
 mod page_builder;
 
 use leafmark::markdown::{to_markdown, DocumentInput, Options, PageInput, Rayon, Sequential};
-use proptest::prelude::*;
 use page_builder::*;
+use proptest::prelude::*;
 
 fn arb_span() -> impl Strategy<Value = S> {
     (

@@ -10,7 +10,6 @@ mod chunks;
 mod classify;
 mod emit;
 mod error;
-mod exec;
 mod frame;
 mod graphics;
 mod headers;
@@ -26,11 +25,11 @@ mod regions;
 mod style;
 mod visibility;
 
+#[cfg(feature = "parallel")]
+pub use crate::exec::Rayon;
+pub use crate::exec::{Executor, Sequential};
 pub use chunks::{page_separator, PageChunk, TableInfo, Word};
 pub use error::Error;
-#[cfg(feature = "parallel")]
-pub use exec::Rayon;
-pub use exec::{Executor, Sequential};
 pub use headers::{
     prefix, HeaderSource, IdentifyHeaders, NoHeaders, SizeHistogram, SpanRef, TocEntry, TocHeaders,
 };
@@ -63,7 +62,7 @@ pub fn header_source<E: Executor>(
             body_limit,
             max_levels,
         } => {
-            let hists = exec.map(doc.pages.len(), |i| {
+            let hists = exec.map_pages(doc.pages.len(), |i| {
                 SizeHistogram::from_page(doc.pages[i].text, o.fontsize_limit)
             });
             let merged = hists
@@ -90,7 +89,7 @@ fn render_selected<E: Executor>(
     let selected = resolve_pages(&o.pages, doc.pages.len() as u32)?;
     let headers = header_source(doc, &o, exec);
     let h: &(dyn HeaderSource + Sync) = &*headers;
-    let outs = exec.map(selected.len(), |k| {
+    let outs = exec.map_pages(selected.len(), |k| {
         render_page(&doc.pages[selected[k] as usize], h, &o)
     });
     Ok((selected, outs))
