@@ -12,3 +12,4 @@ __pycache__/
 /fuzz/corpus
 /fuzz/artifacts
 /crates/leafmark-wasm/pkg/
+/REFRESH.md
