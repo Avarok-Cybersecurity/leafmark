@@ -70,7 +70,8 @@ fn close(ctx: &InlineCtx<'_>, m: u8, link: u32, out: &mut String) {
 }
 
 /// Append the line to `out`. `plain` drops all markup (code blocks, A5.1).
-pub fn render_line(ctx: &InlineCtx<'_>, pieces: &[Piece], plain: bool, out: &mut String) {
+/// `tmp` is a reusable buffer.
+pub fn render_line(ctx: &InlineCtx<'_>, pieces: &[Piece], plain: bool, out: &mut String, tmp: &mut String) {
     let mut i = 0;
     let mut prev_key: Option<(u8, u32)> = None;
     let mut prev_ends_ws = false;
@@ -101,30 +102,30 @@ pub fn render_line(ctx: &InlineCtx<'_>, pieces: &[Piece], plain: bool, out: &mut
             continue;
         }
         let styled = k != (0, NO_LINK);
-        if prev_key.is_some_and(|pk| pk != k) && !prev_ends_ws && starts_with_text(ctx, run) {
+        tmp.clear();
+        for p in run {
+            push_text(ctx, p, tmp);
+        }
+        // A3.10: markers wrap the text; whitespace at the run's ends stays outside them.
+        let core = tmp.trim_matches(' ');
+        let lead = tmp.len() - tmp.trim_start_matches(' ').len();
+        let trail = tmp.len() - tmp.trim_end_matches(' ').len();
+        if prev_key.is_some_and(|pk| pk != k) && !prev_ends_ws && lead == 0 {
             out.push(' ');
         }
+        out.push_str(&tmp[..lead]);
         if styled {
             open(k.0, k.1, out);
         }
-        let text_start = out.len();
-        for p in run {
-            push_text(ctx, p, out);
-        }
-        prev_ends_ws = out[text_start..].ends_with(' ');
+        out.push_str(core);
         if styled {
             close(ctx, k.0, k.1, out);
         }
+        out.push_str(&tmp[tmp.len() - trail..]);
+        prev_ends_ws = trail > 0;
         prev_key = Some(k);
         i = j;
     }
-}
-
-/// A3.9: the run does not start with whitespace.
-fn starts_with_text(ctx: &InlineCtx<'_>, run: &[Piece]) -> bool {
-    run.iter()
-        .find_map(|p| ctx.page.chars[p.start as usize..p.end as usize].first())
-        .is_some_and(|c| !c.c.is_whitespace())
 }
 
 fn blank(ctx: &InlineCtx<'_>, p: &Piece) -> bool {

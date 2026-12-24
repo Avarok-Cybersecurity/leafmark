@@ -30,9 +30,10 @@ pub fn large_gap(prev_bottom: f32, line: &Rect) -> bool {
 }
 
 /// A1.8, A2.3, A2.4: before a body line. `after_header` covers a header or a closed fence
-/// just before; `large_gap` is only honoured once body text was emitted in the region.
+/// just before; `large_gap` (between blocks only) is honoured once body text was emitted in
+/// the region.
 pub fn body(after_header: bool, new_block: bool, large_gap: bool) -> usize {
-    if large_gap {
+    if large_gap && (new_block || after_header) {
         3
     } else if new_block || after_header {
         2

@@ -46,6 +46,7 @@ struct Writer<'o> {
     out: &'o mut String,
     scratch: String,
     raw: String,
+    tmp: String,
     pieces: Vec<Piece>,
     in_code: bool,
     last: Last,
@@ -84,6 +85,7 @@ impl Emitter<'_> {
             out,
             scratch: String::new(),
             raw: String::new(),
+            tmp: String::new(),
             pieces: Vec::new(),
             in_code: false,
             last: Last::Nothing,
@@ -185,7 +187,7 @@ impl Emitter<'_> {
     /// one by one, then joined with one space).
     fn text(&self, w: &mut Writer<'_>, pieces: &[Piece], plain: bool) {
         w.raw.clear();
-        render_line(&self.inline, pieces, plain, &mut w.raw);
+        render_line(&self.inline, pieces, plain, &mut w.raw, &mut w.tmp);
         push_normalized(&mut w.scratch, &w.raw);
     }
 
