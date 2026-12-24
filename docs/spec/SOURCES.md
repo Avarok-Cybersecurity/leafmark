@@ -1,6 +1,6 @@
 # SOURCES — provenance of the leafmark clean-room specification
 
-Spec written 2026-12-23 by the spec agent (dirty side) under the clean-room procedure §2.
+Spec written 2026-12-23 by the spec author (dirty side) under the clean-room procedure §2.
 No implementation source of PyMuPDF, pymupdf4llm or MuPDF was opened: no `.py`/`.c`/`.h` file
 contents, no `inspect.getsource`, no source pages or tarballs. File *names* were seen only in the
 wheels' `RECORD` manifests (packaging metadata); C headers listed there were not opened.
@@ -39,12 +39,12 @@ of their code; those lines were not used for any rule in this spec.
 | https://github.com/adobe-type-tools/cmap-resources | repo page | 07 §6 (BSD-3-Clause) |
 | https://github.com/adobe-type-tools/mapping-resources-pdf | repo page | 07 §6 (BSD-3-Clause) |
 | ISO 32000-1:2008 (Adobe's free copy, corpus file `corpus/iso32000.pdf`) | 2008, Adobe copyright | 07 (section numbers via its outline; §7.9.4, §9.6.2.2, §9.10, Annex D notes and Foreword patent statement read as text) |
-| ISO 32000-2 §7.6.4.3 (Algorithms 2.A/2.B) / Adobe Supplement to ISO 32000 (Extension Level 3/8) | from the agent's knowledge of the published standard; not re-read | 07 §13 R5/R6 — implementer should verify against the standard text |
+| ISO 32000-2 §7.6.4.3 (Algorithms 2.A/2.B) / Adobe Supplement to ISO 32000 (Extension Level 3/8) | from the author's knowledge of the published standard; not re-read | 07 §13 R5/R6 — implementer should verify against the standard text |
 | Adobe Glyph List Specification, Adobe TN #5004 (AFM), TN #5014 (CMap) | published specs (knowledge) | 07 §5, §7 |
 | https://pymupdf.readthedocs.io/en/latest/tools.html | ≤2.3 | 08 (Tools members, documented defaults and behaviour) |
 | https://pymupdf.readthedocs.io/en/latest/changes.html (full page, all three parts) | 1.16.0 … 2.3 | 08 (history of the warnings buffer, display defaults, glyph/subset/quad switches) |
 
-The npm/crate research was done by a helper agent under the same rules (only `.d.ts`,
+The npm/crate research was done by a helper under the same rules (only `.d.ts`,
 readthedocs and docs.rs signature pages); its notes are in the session scratchpad, not in the repo.
 
 ## 3. Commands run (summary; scripts in `.spec-scratch/`, gitignored)
@@ -80,5 +80,5 @@ Scratch data ≈ 47 MB.
   GPL 3.0 or Artifex Commercial License".
 
 **SPDX verdict: `AGPL-3.0-or-later` (open-source option; Artifex commercial licence as the
-alternative).** Strong copyleft → full clean room is required, as REFRESH.md assumed. npm `mupdf`
+alternative).** Strong copyleft → full clean room is required. npm `mupdf`
 (`AGPL-3.0-or-later`) and crate `mupdf` (`AGPL-3.0`) are likewise copyleft: naming references only.

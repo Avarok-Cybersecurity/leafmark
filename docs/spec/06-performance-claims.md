@@ -14,7 +14,7 @@
 ## 2. Black-box timings (this machine)
 
 Machine: Apple M3 Max, 16 cores, macOS. **Heavily loaded**: `uptime` load averages at start
-38.88 / 19.54 / 14.14, at end 33.00 / 21.72 / 15.32 (other agents running). Single process,
+38.88 / 19.54 / 14.14, at end 33.00 / 21.72 / 15.32 (other jobs running). Single process,
 one run each, wall time via `time.perf_counter`, document reopened per measurement, pymupdf 2.3.
 Treat as indicative only; repeat on an idle machine for the published benchmark.
 
@@ -24,7 +24,7 @@ Treat as indicative only; repeat on an idle machine for the published benchmark.
 | sp800-63b.pdf | 80 | 0.342 s (4.3 ms/p) | 0.385 s | 0.622 s | 11.907 s (149 ms/p) | 11.645 s (146 ms/p) | 206,321 / 204,342 |
 | gpt3.pdf | 75 | 0.122 s (1.6 ms/p) | 0.182 s | 2.330 s | 7.884 s (105 ms/p) | 13.281 s (177 ms/p) | 254,937 / 252,131 |
 
-Earlier recon (REFRESH.md, load 8.9): `to_markdown` 0.10–0.17 s/page, `get_text("text")`
+Earlier recon (load 8.9): `to_markdown` 0.10–0.17 s/page, `get_text("text")`
 1.7–3 ms/page, `get_text("dict")` 6–30 ms/page.
 
 Observations:
