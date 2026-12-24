@@ -33,6 +33,7 @@ from ._leafmark import (  # noqa: F401  (re-exported)
     default_threads,
     open,
 )
+from ._tools import TOOLS  # noqa: F401  (re-exported)
 
 __version__: str = _ext.__version__
 version: str = __version__

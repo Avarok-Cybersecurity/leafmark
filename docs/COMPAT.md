@@ -58,6 +58,16 @@ stated), **not provided** (raises `AttributeError`, or `NotImplementedError` whe
 | `find_tables`, `get_drawings`, `cluster_drawings`, `get_links`, `get_image_info`, `search_for` | not provided | used internally by `to_markdown`; not exposed in 0.1 |
 | `get_pixmap`, `Pixmap` | not provided | rendering is phase 2 (docs/design/09-rendering.md) |
 
+## PyMuPDF: `TOOLS`
+
+| Member | Status | Notes |
+|---|---|---|
+| `TOOLS.mupdf_warnings(reset=1)`, `reset_mupdf_warnings()` | differs | leafmark keeps no MuPDF message store: always `""` (a clean document gives `""` in PyMuPDF too; a repaired or damaged one does not) |
+| `TOOLS.mupdf_display_errors(on=None)`, `mupdf_display_warnings(on=None)` | same | defaults `1` / `0` as ints until first set, then bools; leafmark prints no MuPDF messages either way |
+| `TOOLS.set_small_glyph_heights`, `set_subset_fontnames`, `unset_quad_corrections` | differs | query and `False` return `False`; `True` raises `NotImplementedError` (it would change text geometry) |
+| `TOOLS.gen_id()` | same | 1, 2, 3, … per process |
+| other `TOOLS` members (`mupdf_version`, store, anti-aliasing, ICC, …) | not provided | `AttributeError` |
+
 ## PyMuPDF: everything else
 
 Editing and saving (`save`, `insert_page`, `delete_page`, `set_metadata`, `insert_text`, …),
