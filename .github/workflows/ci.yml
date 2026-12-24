@@ -110,8 +110,17 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
+      - name: install the wasm-bindgen CLI the lock file pins
+        shell: bash
+        run: |
+          want="$(sed -n '/^name = "wasm-bindgen"$/{n;s/^version = "\(.*\)"/\1/p;}' Cargo.lock)"
+          have="$(wasm-bindgen --version 2>/dev/null | awk '{print $2}' || true)"
+          if [ "$have" != "$want" ]; then
+            cargo install wasm-bindgen-cli --version "$want" --locked --force
+          fi
+      - run: sudo apt-get install -y --no-install-recommends binaryen
       - run: bash crates/leafmark-wasm/build.sh
-      - run: node --test crates/leafmark-wasm/test/
+      - run: node --test crates/leafmark-wasm/test/*.test.mjs
 
   no-std:
     name: no_std core (thumbv7em-none-eabi)

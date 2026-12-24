@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/leafmark", "crates/leafmark-py"]
+members = ["crates/leafmark", "crates/leafmark-py", "crates/leafmark-wasm"]
 
 [workspace.package]
 version = "0.1.0"
@@ -21,6 +21,12 @@ all = { level = "warn", priority = -1 }
 [profile.release]
 codegen-units = 1
 lto = "thin"
+
+# The wasm package (crates/leafmark-wasm/build.sh): smaller code, same behaviour.
+[profile.wasm-release]
+inherits = "release"
+opt-level = "s"
+lto = "fat"
 
 [profile.bench]
 codegen-units = 1
