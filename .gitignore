@@ -1,0 +1,10 @@
+/target
+/.venv*
+/corpus/
+__pycache__/
+*.so
+/node_modules/
+/site/node_modules/
+/site/dist/
+/pkg/
+/.spec-scratch/

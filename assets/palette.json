@@ -1,0 +1,8 @@
+{
+  "name": "leafmark",
+  "accent": { "light": "#3f6212", "dark": "#a3e635" },
+  "mark": {
+    "light": { "page": "#6E59A5", "line": "#4d7c0f" },
+    "dark": { "page": "#9B87F5", "line": "#a3e635" }
+  }
+}
