@@ -74,7 +74,10 @@ proptest! {
         prop_assert!(!out.contains('\t'));
         prop_assert!(!out.starts_with('\n'), "{:?}", out);
         for line in out.lines() {
-            prop_assert_eq!(line, line.trim_matches(' '));
+            prop_assert_eq!(line, line.trim_end_matches(' '));
+            // Only a list marker is indented (measured: by its line's offset in the column).
+            let body = line.trim_start_matches(' ');
+            prop_assert!(body.len() == line.len() || body.starts_with("- "), "{:?}", line);
         }
     }
 

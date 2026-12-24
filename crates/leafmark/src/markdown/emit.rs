@@ -54,6 +54,7 @@ struct Writer<'o> {
     prev_block: Option<u32>,
     prev_bottom: f32,
     body_seen: bool,
+    indent: usize,
     emitted: Vec<u32>,
 }
 
@@ -94,6 +95,7 @@ impl Emitter<'_> {
             prev_block: None,
             prev_bottom: 0.0,
             body_seen: false,
+            indent: 0,
             emitted: Vec::new(),
         };
         for (n, it) in items.iter().enumerate() {
@@ -108,7 +110,9 @@ impl Emitter<'_> {
             w.prev_block = None;
             w.body_seen = false;
             match it.kind {
-                ItemKind::Column(b) => self.column(&mut w, self.boxes[b as usize].clone()),
+                ItemKind::Column(b) => {
+                    self.column(&mut w, self.boxes[b as usize].clone(), it.bbox.x0)
+                }
                 ItemKind::Table(t) => self.table(&mut w, &self.tables[t as usize]),
             }
             w.close_code();
@@ -136,12 +140,13 @@ impl Emitter<'_> {
         w.prev_bottom = t.grid.bbox.y1;
     }
 
-    fn column(&self, w: &mut Writer<'_>, lines: core::ops::Range<u32>) {
+    fn column(&self, w: &mut Writer<'_>, lines: core::ops::Range<u32>, x0: f32) {
         let mut li = lines.start;
         while li < lines.end {
             let line = &self.lines.lines[li as usize];
             let pieces = &self.lines.pieces[line.pieces.start as usize..line.pieces.end as usize];
             let kind = self.classify.classify(pieces);
+            w.indent = self.classify.indent(line, pieces, x0);
             let last_li = li;
             w.scratch.clear();
             match kind {
@@ -176,7 +181,14 @@ impl Emitter<'_> {
     /// one by one, then joined with one space).
     fn text(&self, w: &mut Writer<'_>, pieces: &[Piece], plain: bool) {
         w.raw.clear();
-        render_line(&self.inline, pieces, plain, &mut w.raw, &mut w.tmp);
+        render_line(
+            &self.inline,
+            pieces,
+            plain,
+            w.indent,
+            &mut w.raw,
+            &mut w.tmp,
+        );
         push_normalized(&mut w.scratch, &w.raw);
     }
 
@@ -231,7 +243,11 @@ impl Emitter<'_> {
             }
         }
         match kind {
-            LineKind::Bullet { .. } => w.out.push_str("- "),
+            LineKind::Bullet { .. } => {
+                w.out
+                    .extend(core::iter::repeat_n(' ', w.indent.div_ceil(2)));
+                w.out.push_str("- ");
+            }
             LineKind::InlineCode => w.out.push('`'),
             _ => {}
         }

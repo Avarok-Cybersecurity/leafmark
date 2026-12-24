@@ -3,7 +3,7 @@
 
 use super::chars::{is_bullet, is_py_space};
 use super::headers::{HeaderSource, SpanRef};
-use super::lines::{Piece, JOIN, SPACE};
+use super::lines::{OutLine, Piece, JOIN, SPACE};
 use super::style::{markup, SpanStyle};
 use crate::stext::model::TextPage;
 
@@ -90,6 +90,23 @@ impl Classifier<'_> {
         self.page.chars[p.start as usize..p.end as usize]
             .iter()
             .all(|c| c.c.is_whitespace())
+    }
+
+    /// Measured: a list marker is preceded by `round(dx / w)` spaces (half to even) in the raw
+    /// line, `dx` the line's offset from its column box and `w` its mean character width (box
+    /// width over the characters of its spans); A2.7's pair pass then halves them.
+    pub fn indent(&self, line: &OutLine, pieces: &[Piece], box_x0: f32) -> usize {
+        let chars: u32 = pieces
+            .iter()
+            .take_while(|p| p.span != JOIN)
+            .filter(|p| p.span < JOIN)
+            .map(|p| p.end - p.start)
+            .sum();
+        let (dx, width) = (line.first.x0 - box_x0, line.first.width());
+        if chars == 0 || width <= 0.0 || dx <= 0.0 {
+            return 0;
+        }
+        libm::rintf(dx / (width / chars as f32)) as usize
     }
 
     /// A4.1/A4.2/A4.5: the first visible character is a bullet followed by whitespace, or the

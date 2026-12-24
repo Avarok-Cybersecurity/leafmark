@@ -4,7 +4,7 @@
 
 use alloc::string::String;
 
-use super::chars::push_output_char;
+use super::chars::{is_bullet, push_output_char};
 use super::lines::{Piece, JOIN, SPACE};
 use super::style::{markup, SpanStyle, NO_LINK};
 use crate::stext::model::TextPage;
@@ -77,6 +77,7 @@ pub fn render_line(
     ctx: &InlineCtx<'_>,
     pieces: &[Piece],
     plain: bool,
+    indent: usize,
     out: &mut String,
     tmp: &mut String,
 ) {
@@ -109,7 +110,11 @@ pub fn render_line(
         }
         let styled = k != (0, NO_LINK);
         // A3.10: markers wrap the text; whitespace at the run's ends stays outside them.
-        let core = tmp.trim_matches(' ');
+        let mut core = tmp.trim_matches(' ');
+        let mid_bullet = !out.is_empty() && starts_with_bullet(core);
+        if mid_bullet {
+            core = core[core.chars().next().map_or(0, char::len_utf8)..].trim_start_matches(' ');
+        }
         let lead = tmp.len() - tmp.trim_start_matches(' ').len();
         let trail = tmp.len() - tmp.trim_end_matches(' ').len();
         if core.is_empty() {
@@ -123,6 +128,10 @@ pub fn render_line(
         }
         gap = false;
         out.push_str(&tmp[..lead]);
+        if mid_bullet {
+            out.extend(::core::iter::repeat_n(' ', indent));
+            out.push_str("- ");
+        }
         if styled {
             open(k.0, k.1, out);
         }
@@ -133,6 +142,13 @@ pub fn render_line(
         out.push_str(&tmp[tmp.len() - trail..]);
         prev_ends_ws = trail > 0;
     }
+}
+
+/// Measured: a run later in a line that starts with a bullet and a space becomes a list marker
+/// at the line's indent (gpt3's `**2D+** – The model` → `**2D+**     - The model`).
+fn starts_with_bullet(core: &str) -> bool {
+    let mut c = core.chars();
+    c.next().is_some_and(is_bullet) && c.next() == Some(' ')
 }
 
 /// A3.9 exception seen on the corpus (`_ht_, as`, `**z**, the`): no space is inserted before an
