@@ -85,8 +85,10 @@ def test_gil_is_released_during_to_markdown(long_path: str, threads: object) -> 
 
 
 def test_gil_is_released_during_get_text_pages(long_path: str) -> None:
+    # "text": one str per page to build, so the share measures extraction, not dict building
+    # (which needs the GIL by nature and left the share near the bar on CI runners).
     with leafmark.open(long_path) as d:
-        share, elapsed, pages = _share_of_time_this_thread_ran(lambda: d.get_text_pages("dict", threads=1))
+        share, elapsed, pages = _share_of_time_this_thread_ran(lambda: d.get_text_pages("text", threads=1))
     assert len(pages) == 120
     assert share > 0.3, (share, elapsed)
 
