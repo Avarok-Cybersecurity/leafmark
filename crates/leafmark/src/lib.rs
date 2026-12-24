@@ -9,6 +9,7 @@ extern crate alloc;
 extern crate std;
 
 pub mod content;
+pub mod convert;
 pub mod doc;
 pub mod error;
 pub mod exec;
