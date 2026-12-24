@@ -31,7 +31,7 @@
       ]
     },
     {
-      "id": "get_text_dict", "title": "get_text(\"dict\") on every page", "chart": false, "readme": true,
+      "id": "get_text_dict", "title": "get_text(\"dict\") on every page", "chart": false, "readme": false,
       "series": [
         { "pkg": "leafmark", "threads": 1, "label": "leafmark, 1 thread" },
         { "pkg": "leafmark", "threads": "all", "label": "leafmark, {all} threads" },
