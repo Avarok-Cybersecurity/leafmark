@@ -77,7 +77,7 @@ mainSelector = "main"
 cloudflareWebAnalytics = true
 
 [llms]
-summary = "leafmark is a pure-Rust PDF to Markdown and text extractor for LLM pipelines: a drop-in for pymupdf4llm 2.3's classic to_markdown and PyMuPDF 2.3's get_text, as a Python wheel, a Rust crate and a WebAssembly package. @@LLMS_SPEED@@ MIT OR Apache-2.0, no unsafe, no MuPDF code."
+summary = "leafmark is a pure-Rust PDF to Markdown and text extractor for LLM pipelines: a drop-in for pymupdf4llm 2.3's classic to_markdown and PyMuPDF 2.3's get_text, as a Python wheel, a Rust crate and a WebAssembly package. On an Apple M3 Max it converts a 15-document, 1,883-page corpus 106x-401x faster than pymupdf4llm's classic engine on one thread (1.42 s against 292.5 s in total), and get_text is 2.4x-18x faster than PyMuPDF. MIT OR Apache-2.0, no unsafe, no MuPDF code."
 
 [[llms.sections]]
 title = "Project"

@@ -27,8 +27,8 @@ actions = [
 ]
 migration = [
   "# migrating is one line",
-  "-import pymupdf4llm",
-  "+import leafmark as pymupdf4llm",
+  "- import pymupdf4llm",
+  "+ import leafmark as pymupdf4llm",
 ]
 
 [[stats]]
@@ -75,7 +75,7 @@ href = "/docs/compat/"
 
 [[nav]]
 label = "Rust API"
-href = "{apiDocs}"
+href = "https://docs.rs/leafmark"
 
 [[nav]]
 label = "GitHub"

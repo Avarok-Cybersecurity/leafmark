@@ -22,7 +22,9 @@ export function barChart({ title, subtitle, groups, series, theme }) {
   const hi = Math.pow(10, Math.ceil(Math.log10(Math.max(...values))));
   const x = (v) => left + ((Math.log10(v) - Math.log10(lo)) / (Math.log10(hi) - Math.log10(lo))) * (W - left - right);
   const groupH = series.length * (barH + gap) + groupGap;
-  const H = top + groups.length * groupH + 50;
+  const perRow = 3, legendRows = Math.ceil(series.length / perRow), extra = (legendRows - 1) * 18;
+  const base = top + groups.length * groupH + 50;
+  const H = base + extra;
   const out = [];
   out.push(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc(title)}">`);
   out.push(`<rect width="${W}" height="${H}" fill="${t.surface}"/>`);
@@ -31,8 +33,8 @@ export function barChart({ title, subtitle, groups, series, theme }) {
   out.push(`<text x="20" y="52" font-size="13" fill="${t.muted}">${esc(subtitle)}</text>`);
   for (let p = Math.log10(lo); p <= Math.log10(hi); p++) {
     const gx = x(Math.pow(10, p));
-    out.push(`<line x1="${gx.toFixed(1)}" y1="${top - 6}" x2="${gx.toFixed(1)}" y2="${H - 40}" stroke="${t.grid}"/>`);
-    out.push(`<text x="${gx.toFixed(1)}" y="${H - 24}" font-size="11" text-anchor="middle" fill="${t.muted}">${esc(fmtMs(Math.pow(10, p)))}</text>`);
+    out.push(`<line x1="${gx.toFixed(1)}" y1="${top - 6}" x2="${gx.toFixed(1)}" y2="${base - 40}" stroke="${t.grid}"/>`);
+    out.push(`<text x="${gx.toFixed(1)}" y="${base - 24}" font-size="11" text-anchor="middle" fill="${t.muted}">${esc(fmtMs(Math.pow(10, p)))}</text>`);
   }
   const alt = [];
   groups.forEach((g, gi) => {
@@ -50,9 +52,10 @@ export function barChart({ title, subtitle, groups, series, theme }) {
   });
   const lx0 = left;
   series.forEach((s, si) => {
-    const lx = lx0 + si * 175;
-    out.push(`<rect x="${lx}" y="${H - 14}" width="10" height="10" rx="2" fill="${t.colors[si]}"/>`);
-    out.push(`<text x="${lx + 14}" y="${H - 5}" font-size="11" fill="${t.text}">${esc(s.label)}</text>`);
+    const lx = lx0 + (si % perRow) * 250;
+    const ly = base + Math.floor(si / perRow) * 18;
+    out.push(`<rect x="${lx}" y="${ly - 14}" width="10" height="10" rx="2" fill="${t.colors[si]}"/>`);
+    out.push(`<text x="${lx + 14}" y="${ly - 5}" font-size="11" fill="${t.text}">${esc(s.label)}</text>`);
   });
   out.push('</g></svg>');
   return { svg: out.join('\n') + '\n', alt: alt.join('; ') };
