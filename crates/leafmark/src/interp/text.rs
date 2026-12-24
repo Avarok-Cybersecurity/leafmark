@@ -115,17 +115,14 @@ impl Interp<'_> {
 
     fn show_with(&mut self, font: &crate::font::Font, fidx: u16, bytes: &[u8]) {
         let t = self.gs.text.clone();
-        let m = self.tm.then(&self.gs.ctm);
-        let [a, b, c, d, _, _] = m.m;
-        // One em along and across the baseline, in page space.
-        let ux = Point {
-            x: a * t.size * t.th,
-            y: b * t.size * t.th,
+        let glyph_space = Matrix {
+            m: [t.size * t.th, 0.0, 0.0, t.size, 0.0, t.rise],
         };
-        let uy = Point {
-            x: c * t.size,
-            y: d * t.size,
-        };
+        // One em along and across the baseline, in page space (the rendering matrix's linear
+        // part, which advancing the text matrix leaves unchanged).
+        let [a, b, c, d, _, _] = glyph_space.then(&self.tm.then(&self.gs.ctm)).m;
+        let ux = Point { x: a, y: b };
+        let uy = Point { x: c, y: d };
         let size = libm::sqrtf((ux.x * uy.y - ux.y * uy.x).abs());
         let ulen = libm::sqrtf(ux.x * ux.x + ux.y * ux.y);
         let dir = if ulen > 0.0 {
@@ -153,11 +150,18 @@ impl Interp<'_> {
                 (font.ascender, font.descender)
             }
         };
-        let mut x = 0.0f32;
-        let mut y = 0.0f32;
+        // The text matrix advances glyph by glyph and each origin is read off the glyph's own
+        // rendering matrix, in f32 as the reference does: positions then agree bit for bit,
+        // which decides gaps that land exactly on a threshold (a `TJ -800` is 0.8 em).
+        let ctm = self.gs.ctm;
+        let mut tm = self.tm;
         font.decode(bytes, |g| {
             if emit {
-                let o = m.apply(x, y + t.rise);
+                let trm = glyph_space.then(&tm.then(&ctm));
+                let o = Point {
+                    x: trm.m[4],
+                    y: trm.m[5],
+                };
                 let span = (g.width, asc, desc);
                 self.emit_glyph(
                     font,
@@ -172,13 +176,15 @@ impl Interp<'_> {
                     (fidx, color, alpha, cflags),
                 );
             }
-            if vertical {
-                y -= t.size + t.tc + if g.word_space { t.tw } else { 0.0 };
+            let ws = if g.word_space { t.tw } else { 0.0 };
+            tm = if vertical {
+                translate(0.0, -(t.size + t.tc + ws))
             } else {
-                x += (g.width * t.size + t.tc + if g.word_space { t.tw } else { 0.0 }) * t.th;
+                translate((g.width * t.size + t.tc + ws) * t.th, 0.0)
             }
+            .then(&tm);
         });
-        self.tm = translate(x, y).then(&self.tm);
+        self.tm = tm;
     }
 
     fn paint_style(&self, render: u8) -> (u32, u8, u16) {
