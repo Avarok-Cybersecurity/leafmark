@@ -31,6 +31,16 @@ impl fmt::Display for ConvertError {
     }
 }
 
+#[cfg(feature = "std")]
+impl std::error::Error for ConvertError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            Self::Document(e) => Some(e),
+            Self::Markdown(e) => Some(e),
+        }
+    }
+}
+
 impl From<crate::Error> for ConvertError {
     fn from(e: crate::Error) -> Self {
         Self::Document(e)

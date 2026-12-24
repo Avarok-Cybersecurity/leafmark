@@ -10,8 +10,11 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
-- The npm release workflow created its pack directory before `npm pack`, so the
-  WebAssembly package is published; 0.1.0 reached crates.io only. No code changes since 0.1.0.
+- `convert::ConvertError` implements `std::error::Error` (with `source`) under the `std` feature,
+  so the README's Rust quick start, which uses `?` into `Box<dyn Error>`, compiles; a test now
+  holds it in that shape.
+- The npm release workflow creates its pack directory before `npm pack`, so the WebAssembly
+  package is published; 0.1.0 reached crates.io only.
 
 ## [0.1.0] - 2026-12-24
 
