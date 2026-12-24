@@ -88,7 +88,7 @@ impl Interp<'_> {
         {
             return;
         }
-        if !self.visible(&rc.bbox) {
+        if !self.visible(&ink_box(&rc)) {
             return;
         }
         self.out.chars.push(rc);
@@ -107,4 +107,22 @@ impl Interp<'_> {
             None => true,
         }
     }
+}
+
+/// The box tested against the clip: whitespace has no ink, so only its baseline segment counts
+/// (measured: a space whose em box crosses the clip edge but whose baseline does not is dropped).
+pub(crate) fn ink_box(rc: &RawChar) -> Rect {
+    if !rc.c.is_whitespace() {
+        return rc.bbox;
+    }
+    let (ex, ey) = (
+        rc.origin.x + rc.dir.x * rc.adv,
+        rc.origin.y + rc.dir.y * rc.adv,
+    );
+    Rect::new(
+        rc.origin.x.min(ex),
+        rc.origin.y.min(ey),
+        rc.origin.x.max(ex),
+        rc.origin.y.max(ey),
+    )
 }

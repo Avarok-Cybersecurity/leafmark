@@ -3,6 +3,9 @@
 
 use alloc::string::String;
 
+/// U+FFFD, which a ToUnicode entry uses to say "unknown".
+pub const REPLACEMENT: char = '\u{FFFD}';
+
 /// The Unicode text of one character code.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Uni {

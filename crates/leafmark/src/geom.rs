@@ -54,6 +54,16 @@ impl Rect {
         )
     }
 
+    /// Like [`Rect::union`], but an empty rectangle (zero width or height) adds nothing; text
+    /// boxes accumulate this way, so zero-width marks do not stretch their line.
+    pub fn include(&self, o: &Rect) -> Rect {
+        match (self.is_empty(), o.is_empty()) {
+            (_, true) => *self,
+            (true, false) => *o,
+            (false, false) => self.union(o),
+        }
+    }
+
     /// The overlap of both (possibly empty).
     pub fn intersect(&self, o: &Rect) -> Rect {
         Rect::new(

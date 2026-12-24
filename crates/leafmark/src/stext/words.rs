@@ -43,7 +43,7 @@ pub fn words(page: &TextPage, delimiters: &str, sort: bool) -> Vec<WordTuple> {
             let mut wn = 0u32;
             let mut flush =
                 |word: &mut String, bbox: &mut Option<Rect>, out: &mut Vec<WordTuple>| {
-                    if let Some(bb) = bbox.take() {
+                    if let Some(bb) = bbox.take().filter(|b| !b.is_empty()) {
                         out.push(WordTuple {
                             bbox: bb,
                             text: core::mem::take(word),
@@ -53,6 +53,7 @@ pub fn words(page: &TextPage, delimiters: &str, sort: bool) -> Vec<WordTuple> {
                         });
                         wn += 1;
                     }
+                    word.clear();
                 };
             for s in &page.spans[l.spans.start as usize..l.spans.end as usize] {
                 for c in &page.chars[s.chars.start as usize..s.chars.end as usize] {
@@ -61,7 +62,7 @@ pub fn words(page: &TextPage, delimiters: &str, sort: bool) -> Vec<WordTuple> {
                         continue;
                     }
                     word.push(c.c);
-                    bbox = Some(bbox.map_or(c.bbox, |x| x.union(&c.bbox)));
+                    bbox = Some(bbox.map_or(c.bbox, |x| x.include(&c.bbox)));
                 }
             }
             flush(&mut word, &mut bbox, &mut out);

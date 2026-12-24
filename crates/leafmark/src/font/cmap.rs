@@ -71,8 +71,11 @@ pub fn parse_to_unicode(data: &[u8]) -> (ToUnicode, usize) {
                     }
                     t.clear();
                     utf16be(&b, &mut t);
-                    let u = out.pool.intern(&t);
-                    out.entries.push((be(&a), u));
+                    // Empty and NUL targets map nothing: the encoding's value stands (measured).
+                    if !t.is_empty() && t != "\0" {
+                        let u = out.pool.intern(&t);
+                        out.entries.push((be(&a), u));
+                    }
                 }
             }
             b"endbfrange" => bad += bfrange(&ops, &mut out, &mut a, &mut b, &mut t),

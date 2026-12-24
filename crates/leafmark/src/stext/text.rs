@@ -38,7 +38,8 @@ fn block_text(page: &TextPage, lines: &[Line], dehyphenate: bool, out: &mut Stri
             out.pop();
             continue;
         }
-        if !out.ends_with('\n') || out.len() == start {
+        // A line already ending in a newline (or a NUL) gets no second one (measured).
+        if !(out.len() > start && out.ends_with(['\n', '\0'])) {
             out.push('\n');
         }
     }

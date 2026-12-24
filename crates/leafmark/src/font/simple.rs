@@ -11,6 +11,7 @@ use super::cmap::parse_to_unicode;
 use super::desc::{metrics, read_desc};
 use super::embedded::Kind;
 use super::encoding::BaseEncoding;
+use super::uni::REPLACEMENT;
 use super::uni::{Uni, UniPool};
 use super::{agl, std14, Encoding, Font, SimpleEntry};
 
@@ -146,6 +147,7 @@ pub(super) fn load(
             for &(code, u) in map.entries.iter().filter(|e| e.0 < 256) {
                 table[code as usize].uni = match u {
                     Uni::Pool(..) => pool.intern(map.pool.get(u)),
+                    Uni::Char(REPLACEMENT) => Uni::None,
                     other => other,
                 };
             }

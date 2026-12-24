@@ -6,7 +6,7 @@ use alloc::sync::Arc;
 use super::model::{Block, BlockKind, Line, TextPage};
 use super::tune::*;
 use crate::font::Font;
-use crate::geom::Point;
+use crate::geom::{Point, Rect};
 use crate::interp::{RawChar, RawPage};
 use crate::options::{flags as F, ExtractOptions};
 
@@ -48,6 +48,11 @@ pub(super) fn pen(p: &RawChar) -> Point {
 fn space_allowed_after(c: char) -> bool {
     let u = c as u32;
     u < 0x590 || (0x2000..0x20D0).contains(&u)
+}
+
+/// Combining marks (diacritical blocks).
+fn is_combining(c: char) -> bool {
+    matches!(c as u32, 0x300..=0x36F | 0x1AB0..=0x1AFF | 0x1DC0..=0x1DFF | 0x20D0..=0x20FF | 0xFE20..=0xFE2F)
 }
 
 /// How a character relates to the open line.
@@ -99,14 +104,35 @@ impl<'p> Builder<'p> {
             && rc.c != ' '
             && space_allowed_after(p.c);
         let space = match allowed {
-            true if along > LARGE_SPACE_GAP * size + EPS => 2,
-            true if along >= SPACE_GAP * size - EPS => 1,
+            true if along > LARGE_SPACE_GAP * size => 2,
+            true if along >= SPACE_GAP * size => 1,
             _ => 0,
         };
         Rel::Continue { space }
     }
 
-    pub fn push(&mut self, rc: RawChar) {
+    pub fn push(&mut self, mut rc: RawChar) {
+        if let Some(p) = &self.prev {
+            // The same glyph again on (almost) the same spot is overprinting: dropped (measured).
+            let d = sub(rc.origin, p.origin);
+            if p.c == rc.c && libm::sqrtf(dot(d, d)) < DUPLICATE_DIST * p.size {
+                return;
+            }
+        }
+        if is_combining(rc.c) {
+            if let Some(p) = &self.prev {
+                // Marks join the previous character wherever they are drawn (measured): placed
+                // at its pen position, zero width, with its vertical extent.
+                let at = pen(p);
+                rc.origin = at;
+                rc.bbox = Rect::new(at.x, p.bbox.y0, at.x, p.bbox.y1);
+                rc.dir = p.dir;
+                rc.adv = 0.0;
+                self.add_char(&rc, false);
+                self.prev = Some(rc);
+                return;
+            }
+        }
         match self.relation(&rc) {
             Rel::Continue { space } => {
                 if space > 0 {
@@ -168,7 +194,7 @@ impl<'p> Builder<'p> {
             line.bbox = spans
                 .iter()
                 .skip(1)
-                .fold(first.bbox, |b, s| b.union(&s.bbox));
+                .fold(first.bbox, |b, s| b.include(&s.bbox));
         }
         super::superscript::mark(spans, line.dir);
     }
@@ -184,7 +210,10 @@ impl<'p> Builder<'p> {
             return;
         }
         let ls = &self.page.lines[start as usize..end as usize];
-        let bbox = ls.iter().skip(1).fold(ls[0].bbox, |b, l| b.union(&l.bbox));
+        let bbox = ls
+            .iter()
+            .skip(1)
+            .fold(ls[0].bbox, |b, l| b.include(&l.bbox));
         let number = self.page.blocks.len() as u32;
         self.page.blocks.push(Block {
             number,

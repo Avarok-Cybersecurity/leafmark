@@ -43,6 +43,7 @@ follows;227B
 followsequal;2AB0
 followsorequal;227F
 frown;2322
+ga;0027
 greatermuch;226B
 greaterorapproxeql;2A86
 greaterorsimilar;2273

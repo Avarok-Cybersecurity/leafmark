@@ -111,8 +111,11 @@ impl Font {
                     rest = &rest[n..];
                     let cid = c.cmap.cid(code).unwrap_or(0);
                     let mut uni = c.to_unicode.as_ref().map_or(Uni::None, |t| t.get(code));
-                    if uni == Uni::None {
-                        uni = c.cid_uni.get(cid as usize).copied().unwrap_or_default();
+                    match uni {
+                        // A ToUnicode U+FFFD means "unknown": no fallback to the font program.
+                        Uni::Char(uni::REPLACEMENT) => uni = Uni::None,
+                        Uni::None => uni = c.cid_uni.get(cid as usize).copied().unwrap_or_default(),
+                        _ => {}
                     }
                     f(Glyph {
                         code,

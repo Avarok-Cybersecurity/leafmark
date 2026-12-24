@@ -13,11 +13,11 @@ pub const BASELINE_TOL: f32 = 0.8;
 pub const BLOCK_GAP: f32 = 1.5;
 /// How far (points) a new line may start right of the previous line and stay in the block.
 pub const BLOCK_INDENT_TOL: f32 = 0.5;
+/// Distance (em) under which a repeat of the previous character is overprint and dropped.
+pub const DUPLICATE_DIST: f32 = 0.1;
 /// Minimum cosine between directions treated as equal.
 pub const DIR_SAME: f32 = 0.999;
 /// Size difference that splits spans.
 pub const SIZE_EPS: f32 = 0.001;
-/// Slack for float comparisons against thresholds (em).
-pub const EPS: f32 = 1e-3;
 /// `char_flags` bit of a large synthetic space.
 pub const LARGE_SPACE_FLAG: u32 = 512;
