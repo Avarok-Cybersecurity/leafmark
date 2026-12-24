@@ -9,5 +9,7 @@ extern crate alloc;
 extern crate std;
 
 pub mod geom;
+pub mod markdown;
 pub mod stext;
+pub mod tables;
 pub mod vector;
