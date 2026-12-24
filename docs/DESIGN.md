@@ -6,7 +6,7 @@ leafmark is a pure-Rust PDF text and structure extractor. Its Python package is 
 The same core ships as a Rust crate and as a WebAssembly build for browsers and Node.
 
 It is an independent implementation written from a clean-room behavioural specification
-(`docs/spec/`, written by a separate agent from public documentation and black-box runs) and from
+(`docs/spec/`, written separately from public documentation and black-box runs) and from
 ISO 32000-1, the Adobe font and glyph-list specifications and the OpenType specification; see
 `NOTICE`. No code of MuPDF, PyMuPDF or pymupdf4llm was read or used.
 
