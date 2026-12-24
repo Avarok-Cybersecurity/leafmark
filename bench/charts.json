@@ -1,0 +1,42 @@
+{
+  "input": "bench/results/v0.1.0.jsonl",
+  "docs": ["attention", "bert", "resnet", "adam", "bahdanau", "vit", "lora", "gpt3", "llama2", "gpt4", "fips197", "fips203", "sp800-63b", "sp800-53", "iso32000"],
+  "headline": { "workload": "to_markdown", "theirs": "pymupdf4llm-classic" },
+  "workloads": [
+    {
+      "id": "to_markdown", "title": "PDF to Markdown, whole document", "chart": true, "readme": true,
+      "series": [
+        { "pkg": "leafmark", "threads": 1, "label": "leafmark, 1 thread" },
+        { "pkg": "leafmark", "threads": "all", "label": "leafmark, {all} threads" },
+        { "pkg": "pymupdf4llm-classic", "threads": 1, "label": "pymupdf4llm (classic)", "short": "pymupdf4llm classic" },
+        { "pkg": "pymupdf4llm", "threads": 1, "label": "pymupdf4llm (default, layout)", "short": "pymupdf4llm default", "readme": false },
+        { "pkg": "pdf_oxide", "threads": 1, "label": "pdf_oxide", "short": "pdf_oxide", "readme": false }
+      ]
+    },
+    {
+      "id": "get_text_text", "title": "get_text(\"text\") on every page", "chart": true, "readme": true,
+      "series": [
+        { "pkg": "leafmark", "threads": 1, "label": "leafmark, 1 thread" },
+        { "pkg": "leafmark", "threads": "all", "label": "leafmark, {all} threads" },
+        { "pkg": "pymupdf", "threads": 1, "label": "PyMuPDF", "short": "PyMuPDF" },
+        { "pkg": "pdf_oxide", "threads": 1, "label": "pdf_oxide", "short": "pdf_oxide", "readme": false }
+      ]
+    },
+    {
+      "id": "get_text_words", "title": "get_text(\"words\") on every page", "chart": false, "readme": false,
+      "series": [
+        { "pkg": "leafmark", "threads": 1, "label": "leafmark, 1 thread" },
+        { "pkg": "leafmark", "threads": "all", "label": "leafmark, {all} threads" },
+        { "pkg": "pymupdf", "threads": 1, "label": "PyMuPDF", "short": "PyMuPDF" }
+      ]
+    },
+    {
+      "id": "get_text_dict", "title": "get_text(\"dict\") on every page", "chart": false, "readme": false,
+      "series": [
+        { "pkg": "leafmark", "threads": 1, "label": "leafmark, 1 thread" },
+        { "pkg": "leafmark", "threads": "all", "label": "leafmark, {all} threads" },
+        { "pkg": "pymupdf", "threads": 1, "label": "PyMuPDF", "short": "PyMuPDF" }
+      ]
+    }
+  ]
+}

@@ -50,7 +50,7 @@ document level: header-size table from all pages' size histograms (spec 02), pag
 - **Fonts.** A per-document cache keyed by object id (`OnceLock` slots, shared read-only across
   threads). Simple fonts: 256-entry Unicode and width tables built from the base encoding,
   `/Differences`, the Adobe Glyph List and, for symbolic fonts, the embedded program's `cmap`
-  or CFF charset (ttf-parser). Composite fonts: CMap (Identity-H/V, embedded, predefined),
+  or CFF charset (read-fonts). Composite fonts: CMap (Identity-H/V, embedded, predefined),
   `/W` and `/DW`, `/CIDToGIDMap`. `/ToUnicode` CMaps override. Standard 14 metrics compiled
   from the Adobe Core14 AFM files. Type3: widths from `/Widths` × `/FontMatrix`.
 - **Structured text.** Glyphs are appended to one flat `Vec<Glyph>` per page; spans, lines and
@@ -70,7 +70,7 @@ y downwards, in the unrotated page's space as spec 03 records.
 ## Policies
 
 - `unsafe`: forbidden in every leafmark crate. Dependencies may use it (hayro-syntax with its
-  `unsafe` feature off, ttf-parser, zlib-rs inside hayro's Flate when enabled); listed in NOTICE.
+  `unsafe` feature off, read-fonts, zlib-rs inside hayro's Flate when enabled); listed in NOTICE.
 - No silent defaults in production code (PCND): every option has the target's documented default
   set explicitly at the API boundary, in one table (`options.rs`), and nowhere else.
 - Errors: a typed `Error` enum; the Python layer maps it to the exception types and messages the

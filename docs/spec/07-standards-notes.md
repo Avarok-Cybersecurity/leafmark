@@ -227,5 +227,5 @@ are out of scope.
   the implementer should link to it in leafmark's documentation.
 - We know of no patents specifically covering extraction of text from PDF files (reading content
   streams, font encodings and Unicode mapping are described in the public standard). This is not
-  legal advice; the owner should treat it as a non-exhaustive statement.
+  legal advice and not an exhaustive statement.
 - The cryptographic algorithms used (RC4, MD5, AES, SHA-2) are unencumbered.

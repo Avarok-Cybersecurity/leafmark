@@ -1,0 +1,89 @@
+# GeoHarness builds, audits, gates and deploys leafmark.avarok.net with this file
+# (see .github/workflows/site.yml and https://github.com/Avarok-Cybersecurity/geoharness/blob/main/docs/config.md).
+# It sits at the repository root because the pages are generated from README.md and docs/, and
+# [content] sources may only name files inside the site directory.
+# GeoHarness rejects unknown keys and tables here (config.unknown_key), so the site generator's own
+# settings live in refresh.toml beside this file.
+
+[site]
+origin = "https://leafmark.avarok.net"
+name = "leafmark"
+language = "en"
+
+# leafmark is written by Thomas Braun and published by Avarok. The person's @id is the one
+# thomaspbraun.com declares (https://thomaspbraun.com/#person), so both sites name one entity.
+# site/build.mjs requires kind = "person" with an organization.
+# sameAs is the one list of the author's profiles: the JSON-LD Person carries it, and the footer's
+# X link (rel="me") is its x.com entry, which site/build.mjs requires.
+[identity]
+kind = "person"
+name = "Thomas Braun"
+url = "https://thomaspbraun.com"
+sameAs = ["https://github.com/tbraun96", "https://x.com/tbraun96"]
+organization = { name = "Avarok", url = "https://avarok.net" }
+
+# An open-source library's documentation is meant to be found, quoted and learned, as on
+# geo.avarok.net and thomaspbraun.com: search, answers and training are all allowed.
+[contentSignal]
+search = true
+aiInput = true
+aiTrain = true
+
+[[bots]]
+group = "search"
+tokens = ["Googlebot", "Bingbot", "OAI-SearchBot", "Claude-SearchBot", "PerplexityBot"]
+allow = ["/"]
+
+[[bots]]
+group = "user"
+tokens = ["ChatGPT-User", "Claude-User", "Perplexity-User"]
+allow = ["/"]
+
+[[bots]]
+group = "training"
+tokens = ["GPTBot", "ClaudeBot", "Google-Extended", "Applebot-Extended", "CCBot"]
+allow = ["/"]
+
+[[bots]]
+group = "other"
+tokens = ["*"]
+allow = ["/"]
+
+# site/dist is gitignored, so each page is dated by the markdown it is generated from. site/build.mjs
+# reads this table too: it fails when a page has no entry, and prints the same date on the page.
+# One route per markdown file: README.md is "/", docs/X.md is "/docs/x/" (lower case), for every
+# directory in refresh.toml docsDirs. "/docs/" lists every docs directory's files.
+[content]
+mainSelector = "main"
+
+[content.sources]
+"/" = ["README.md"]
+"/docs/" = ["docs/*.md", "docs/design/*.md"]
+"/docs/design/" = ["docs/DESIGN.md"]
+"/docs/compat/" = ["docs/COMPAT.md"]
+"/docs/benchmarks/" = ["docs/BENCHMARKS.md"]
+"/docs/announcing-0.1.0/" = ["docs/announcing-0.1.0.md"]
+"/docs/design/01-interface/" = ["docs/design/01-interface.md"]
+"/docs/design/02-architecture/" = ["docs/design/02-architecture.md"]
+"/docs/design/03-speed/" = ["docs/design/03-speed.md"]
+"/docs/design/05-proof/" = ["docs/design/05-proof.md"]
+"/docs/design/06-bench/" = ["docs/design/06-bench.md"]
+"/docs/design/09-rendering/" = ["docs/design/09-rendering.md"]
+"/docs/design/10-extraction/" = ["docs/design/10-extraction.md"]
+"/docs/design/11-markdown/" = ["docs/design/11-markdown.md"]
+
+# Cloudflare injects the Web Analytics beacon on avarok.net; admit it in the CSP instead of failing
+# on it (the choice geo.avarok.net makes on the same zone).
+[analytics]
+cloudflareWebAnalytics = true
+
+[llms]
+summary = "leafmark is a pure-Rust PDF to Markdown and text extractor for LLM pipelines: a drop-in for pymupdf4llm 2.3's classic to_markdown and PyMuPDF 2.3's get_text, as a Python wheel, a Rust crate and a WebAssembly package. On an Apple M3 Max it converts a 15-document, 1,883-page corpus 106x-401x faster than pymupdf4llm's classic engine on one thread (1.42 s against 292.5 s in total), and get_text is 2.4x-18x faster than PyMuPDF. MIT OR Apache-2.0, no unsafe, no MuPDF code."
+
+[[llms.sections]]
+title = "Project"
+routes = ["/"]
+
+[[llms.sections]]
+title = "Docs"
+routes = ["/docs/", "/docs/design/", "/docs/design/**", "/docs/compat/", "/docs/benchmarks/"]

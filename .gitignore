@@ -1,6 +1,6 @@
 /target
 /.venv*
-/corpus/
+/corpus
 __pycache__/
 *.so
 /node_modules/
@@ -8,3 +8,8 @@ __pycache__/
 /site/dist/
 /pkg/
 /.spec-scratch/
+/fuzz/target
+/fuzz/corpus
+/fuzz/artifacts
+/crates/leafmark-wasm/pkg/
+/REFRESH.md
