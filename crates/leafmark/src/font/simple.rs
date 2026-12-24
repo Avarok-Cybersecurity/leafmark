@@ -171,12 +171,16 @@ pub(super) fn load(
             .checked_sub(first)
             .and_then(|k| widths.get(k))
             .map(|&w| units(w));
+        // Without /Widths a standard font measures the glyph by name, else the builtin
+        // encoding's glyph at the code, else the space (measured); with /Widths, codes outside
+        // them take MissingWidth.
         table[c].width = match (w, d.std14) {
             (Some(w), _) => w,
-            (None, Some(i)) => {
-                std14::width(i, names[c].as_str()).map_or(d.missing_width, |w| w as f32 / 1000.0)
-            }
-            (None, None) => d.missing_width,
+            (None, Some(i)) if widths.is_empty() => std14::width(i, names[c].as_str())
+                .or_else(|| std14::width(i, std14::builtin_encoding(i)[c]))
+                .or_else(|| std14::width(i, "space"))
+                .map_or(d.missing_width, |w| w as f32 / 1000.0),
+            (None, _) => d.missing_width,
         };
     }
     let _ = NONE;

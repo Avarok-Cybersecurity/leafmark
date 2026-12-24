@@ -72,3 +72,29 @@ fn type3_widths_truncate_after_the_font_matrix() {
         .push(support::stream(b"400 0 0 0 1 1 d1", ""));
     assert_eq!(advances(&p), [400.0, 401.0, 2.0]);
 }
+
+#[test]
+fn standard_font_without_widths_falls_back_to_the_builtin_glyph_then_the_space() {
+    // 73 /foo: not in the AFM, so the Standard glyph at 73 (`I`, 278); 105 /uni0057: the
+    // Standard glyph at 105 (`i`, 222), not `W`; 128 and 160 have none: the space (278). The
+    // descriptor's MissingWidth plays no part.
+    let mut p = Page::new("BT /F1 100 Tf 10 700 Td (aIi\\200\\240) Tj ET");
+    p.fonts[0].1 = "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /FontDescriptor 6 0 R \
+                    /Encoding << /Differences [73 /foo 105 /uni0057] >> >>"
+        .into();
+    p.extra_objects.push(
+        b"<< /Type /FontDescriptor /FontName /Helvetica /Flags 32 /FontBBox [0 -200 1000 800] \
+          /ItalicAngle 0 /Ascent 800 /Descent -200 /CapHeight 700 /StemV 80 /MissingWidth 400 >>"
+            .to_vec(),
+    );
+    assert_eq!(advances(&p), [556.0, 278.0, 222.0, 278.0, 278.0]);
+}
+
+#[test]
+fn codes_outside_widths_take_missing_width_even_for_a_standard_font() {
+    let mut p = Page::new("BT /F1 100 Tf 10 700 Td (aAb) Tj ET");
+    p.fonts[0].1 = "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /FirstChar 97 \
+                    /LastChar 98 /Widths [500 500] >>"
+        .into();
+    assert_eq!(advances(&p), [500.0, 0.0, 500.0]);
+}
