@@ -110,5 +110,6 @@ def score(ref_pages: list[str], our_pages: list[str]) -> dict:
         "headings_p": round(h.precision, 4), "headings_r": round(h.recall, 4),
         "lists_p": round(li.precision, 4), "lists_r": round(li.recall, 4),
         "tables_ref": sum(n for n, _ in rt), "tables_ours": sum(n for n, _ in ot),
+        "tables_matched": sum(min(r, o) for (r, _), (o, _) in zip(rt, ot)),
         "table_cells_f1": round(cells.f1, 4),
     }
