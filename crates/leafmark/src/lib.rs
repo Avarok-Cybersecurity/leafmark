@@ -8,8 +8,10 @@ extern crate alloc;
 #[cfg(feature = "std")]
 extern crate std;
 
+#[cfg(feature = "std")]
 pub mod api;
 pub mod content;
+#[cfg(feature = "std")]
 pub mod convert;
 pub mod doc;
 pub mod error;
