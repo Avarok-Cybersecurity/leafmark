@@ -124,7 +124,10 @@ impl Interp<'_> {
         } else {
             Point { x: 1.0, y: 0.0 }
         };
-        let (color, alpha, cflags) = self.paint_style(t.render);
+        let (color, alpha, mut cflags) = self.paint_style(t.render);
+        if font.flags & crate::stext::model::font_flags::BOLD != 0 {
+            cflags |= CF::BOLD as u16;
+        }
         let emit = t.render != 7;
         let vertical = font.wmode == 1;
         // Boxes span at least one em: shorter ascender-descender ranges are stretched.

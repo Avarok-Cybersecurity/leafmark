@@ -18,7 +18,7 @@ pub(super) struct Builder<'p> {
     pub(super) block_start: Option<u32>,
     pub(super) prev: Option<RawChar>,
     /// Origin of the open line's first character.
-    line_start: Point,
+    pub(super) line_start: Point,
 }
 
 pub(super) fn dot(a: Point, b: Point) -> f32 {
@@ -189,14 +189,13 @@ impl<'p> Builder<'p> {
         let Some(line) = self.page.lines.last_mut() else {
             return;
         };
-        let spans = &mut self.page.spans[line.spans.start as usize..line.spans.end as usize];
+        let spans = &self.page.spans[line.spans.start as usize..line.spans.end as usize];
         if let Some(first) = spans.first() {
             line.bbox = spans
                 .iter()
                 .skip(1)
                 .fold(first.bbox, |b, s| b.include(&s.bbox));
         }
-        super::superscript::mark(spans, line.dir);
     }
 
     pub fn close_block(&mut self) {

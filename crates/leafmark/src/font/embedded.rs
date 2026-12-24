@@ -79,6 +79,17 @@ impl<'a> Program<'a> {
         Some((hhea.ascender as f32 / upem, hhea.descender as f32 / upem))
     }
 
+    /// Whether an sfnt reads as serif: by its OS/2 family class (1–7 are the serif classes)
+    /// when it has an OS/2 table, else true (measured).
+    pub fn sfnt_is_serif(&self) -> bool {
+        let Some(f) = self.face() else { return true };
+        let os2 = f.raw_face().table(ttf_parser::Tag::from_bytes(b"OS/2"));
+        match os2.and_then(|t| t.get(30)) {
+            Some(&class) => (1..=7).contains(&class),
+            None => true,
+        }
+    }
+
     /// The program's own code → glyph-name encoding (Type 1 `/Encoding`, CFF encoding).
     pub fn code_names(&self) -> Option<Vec<(u8, String)>> {
         match self.kind {

@@ -1,10 +1,11 @@
-//! Appending characters to spans (a new span on any change of font, size, colour, alpha or
-//! character flags) and synthetic gap spaces, which take the style of the following glyph.
+//! Appending characters to spans (a new span on any change of font, size, colour, alpha,
+//! superscript or character flags) and synthetic gap spaces, which take the style of the following glyph.
 
 use alloc::sync::Arc;
 
 use super::build::{dot, pen, sub, Builder};
 use super::model::{Char, Span};
+use super::superscript;
 use super::tune::{LARGE_SPACE_FLAG, SIZE_EPS};
 use crate::geom::Rect;
 use crate::interp::RawChar;
@@ -51,9 +52,11 @@ impl Builder<'_> {
         });
         let line = self.page.lines.last_mut().expect("open line");
         let font = &self.fonts[rc.font as usize];
+        let flags = font.flags | superscript::flag(rc.origin, self.line_start, line.dir, rc.size);
         if line.spans.end > line.spans.start {
             let s = &mut self.page.spans[line.spans.end as usize - 1];
-            if Arc::ptr_eq(&s.font, &font.name)
+            if (Arc::ptr_eq(&s.font, &font.name) || s.font == font.name)
+                && s.flags == flags
                 && (s.size - rc.size).abs() < SIZE_EPS
                 && s.color == rc.color
                 && s.alpha == rc.alpha
@@ -66,7 +69,7 @@ impl Builder<'_> {
         }
         self.page.spans.push(Span {
             size: rc.size,
-            flags: font.flags,
+            flags,
             char_flags: rc.char_flags as u32,
             bidi: 0,
             font: font.name.clone(),

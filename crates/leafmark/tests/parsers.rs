@@ -76,6 +76,24 @@ fn to_unicode_empty_and_nul_targets_map_nothing() {
 }
 
 #[test]
+fn to_unicode_control_targets() {
+    // Measured: lone control characters map nothing, lone tab/LF/CR become a space, and a
+    // control character inside a longer target is kept.
+    let (m, _) = parse_to_unicode(
+        b"6 beginbfchar <01> <0001> <02> <007F> <03> <0085> <04> <0009> <05> <000D> \
+          <06> <00410001> endbfchar 1 beginbfrange <10> <11> <001E> endbfrange",
+    );
+    assert_eq!(m.get(1), Uni::None);
+    assert_eq!(m.get(2), Uni::None);
+    assert_eq!(m.get(3), Uni::None);
+    assert_eq!(m.get(4), Uni::Char(' '));
+    assert_eq!(m.get(5), Uni::Char(' '));
+    assert_eq!(m.pool.get(m.get(6)), "A\u{1}");
+    assert_eq!(m.get(0x10), Uni::None);
+    assert_eq!(m.get(0x11), Uni::None);
+}
+
+#[test]
 fn encoding_cmap_two_byte_codes() {
     let cm = b"/WMode 1 def 1 begincodespacerange <0000> <FFFF> endcodespacerange\n\
         1 begincidrange <0010> <0020> 100 endcidrange 1 begincidchar <0030> 7 endcidchar";
@@ -139,7 +157,7 @@ proptest! {
     }
 
     #[test]
-    fn to_unicode_round_trips(map in proptest::collection::btree_map(0u32..0x10000, proptest::char::range('\u{20}', '\u{D7FF}'), 1..40)) {
+    fn to_unicode_round_trips(map in proptest::collection::btree_map(0u32..0x10000, proptest::char::range('\u{20}', '\u{D7FF}').prop_filter("lone controls map nothing", |c| !c.is_control()), 1..40)) {
         let mut cm = format!("1 begincodespacerange <0000> <FFFF> endcodespacerange\n{} beginbfchar\n", map.len());
         for (code, ch) in &map {
             let mut u = [0u16; 2];

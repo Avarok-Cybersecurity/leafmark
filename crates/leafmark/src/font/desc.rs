@@ -6,7 +6,7 @@ use alloc::string::String;
 use alloc::sync::Arc;
 use alloc::vec::Vec;
 
-use hayro_syntax::object::{Dict, Name, Rect, Stream};
+use hayro_syntax::object::{Dict, Name, Stream};
 
 use super::embedded::{Kind, Program};
 use super::{std14, strip_subset, Font};
@@ -25,6 +25,9 @@ fn name_str(d: &Dict<'_>, key: &[u8]) -> Option<String> {
     d.get::<Name<'_>>(key).map(|n| String::from(n.as_str()))
 }
 
+/// Ascender and descender of an embedded font whose descriptor gives none.
+const DEFAULT_ASC_DESC: (f32, f32) = (0.8, -0.2);
+
 /// Descriptor flag bits (§9.8.2).
 const FIXED: u32 = 1;
 const SERIF: u32 = 1 << 1;
@@ -32,33 +35,29 @@ const SYMBOLIC: u32 = 1 << 2;
 const ITALIC: u32 = 1 << 6;
 const FORCE_BOLD: u32 = 1 << 18;
 
+/// Style flags as the reference reports them (measured): bold from a name containing "bold",
+/// ForceBold or a Type 1 Weight; italic from the name, the Italic flag or a Type 1 ItalicAngle
+/// (the descriptor's ItalicAngle and FontWeight are ignored); serif for every Type 1/CFF
+/// program, for TrueType by its OS/2 family class, and for unembedded fonts unless substituted by a
+/// sans, mono or symbol standard font; monospaced from FixedPitch or isFixedPitch.
 fn style_flags(base: &str, fd: Option<&Dict<'_>>, program: Option<&Program<'_>>) -> u32 {
     let fd_flags = fd.and_then(|d| d.get::<i64>(b"Flags")).unwrap_or(0) as u32;
-    let angle = fd.and_then(|d| d.get::<f32>(b"ItalicAngle")).unwrap_or(0.0);
-    let weight = fd.and_then(|d| d.get::<f32>(b"FontWeight")).unwrap_or(0.0);
     let t1 = program.and_then(Program::type1_info).unwrap_or_default();
     let lower = base.to_ascii_lowercase();
     let std = std14::lookup(base).map(std14::name).unwrap_or("");
     let mut f = 0;
-    if fd_flags & ITALIC != 0
-        || angle != 0.0
-        || t1.italic
-        || lower.contains("italic")
-        || lower.contains("oblique")
+    if fd_flags & ITALIC != 0 || t1.italic || lower.contains("italic") || lower.contains("oblique")
     {
         f |= ff::ITALIC;
     }
-    if fd_flags & FORCE_BOLD != 0
-        || weight >= 700.0
-        || t1.bold
-        || ["bold", "black", "heavy"].iter().any(|w| lower.contains(w))
-    {
+    if fd_flags & FORCE_BOLD != 0 || t1.bold || lower.contains("bold") {
         f |= ff::BOLD;
     }
     let serif = match program.map(|p| p.kind) {
         Some(Kind::Type1 | Kind::Cff) => true,
-        Some(Kind::TrueType | Kind::OpenType) => fd.is_none() || fd_flags & SERIF != 0,
-        None => std.starts_with("Times") || fd_flags & SERIF != 0,
+        Some(Kind::TrueType | Kind::OpenType) => program.is_some_and(Program::sfnt_is_serif),
+        None if !std.is_empty() => std.starts_with("Times"),
+        None => fd.is_none_or(|_| fd_flags & SERIF != 0),
     };
     if serif {
         f |= ff::SERIF;
@@ -97,8 +96,8 @@ pub(super) fn read_desc<'a>(fd: Option<&Dict<'a>>, base: &str) -> Desc<'a> {
     }
 }
 
-/// Ascender/descender (em) as reported: the descriptor's Ascent/Descent, else (embedded) its
-/// FontBBox or the program's; the standard-14 (or substitute) values otherwise.
+/// Ascender/descender (em) as reported: the descriptor's Ascent/Descent, else for embedded
+/// fonts the sfnt's hhea or a default; the standard-14 (or substitute) values otherwise.
 pub(super) fn metrics(d: &Desc<'_>, fd: Option<&Dict<'_>>) -> (f32, f32) {
     if let Some(fd) = fd {
         let a = fd.get::<f32>(b"Ascent").unwrap_or(0.0) / 1000.0;
@@ -107,21 +106,10 @@ pub(super) fn metrics(d: &Desc<'_>, fd: Option<&Dict<'_>>) -> (f32, f32) {
             return (a, b);
         }
     }
-    if d.program.is_some() {
-        if let Some(fd) = fd {
-            if let Some(r) = fd.get::<Rect>(b"FontBBox") {
-                let (lo, hi) = (
-                    r.y0.min(r.y1) as f32 / 1000.0,
-                    r.y0.max(r.y1) as f32 / 1000.0,
-                );
-                if hi > lo {
-                    return (hi, lo);
-                }
-            }
-        }
-        if let Some(m) = d.program.as_ref().and_then(Program::ascent_descent) {
-            return m;
-        }
+    if let Some(p) = &d.program {
+        // Without usable Ascent/Descent the reference reports these defaults for Type 1/CFF
+        // programs (measured; FontBBox is not consulted); sfnts still have their hhea.
+        return p.ascent_descent().unwrap_or(DEFAULT_ASC_DESC);
     }
     if let Some(i) = d.std14 {
         return std14::ascender_descender(i);
@@ -155,7 +143,7 @@ pub fn load_font(dict: &Dict<'_>, id: Option<(i32, i32)>, warnings: &mut Vec<Str
     }
     if subtype == "Type3" {
         let display: Arc<str> = match name_str(dict, b"Name") {
-            Some(n) => Arc::from(n),
+            Some(n) => Arc::from(strip_subset(&n)),
             None => {
                 let (n, g) = id.unwrap_or((0, 0));
                 Arc::from(format!("Type3 ({n} {g} R)"))
