@@ -34,41 +34,66 @@ fn overlaps(a: &Rect, b: &Rect) -> bool {
     !a.intersect(b).is_empty()
 }
 
-/// The column boxes of a page from its text blocks' boxes, in creation order. No box grows
-/// over an obstacle (a table).
+/// The column boxes of a page from its text blocks' boxes. A block joins the first box it
+/// overlaps horizontally when the grown box overlaps no other box, no block still to come and no
+/// obstacle (a table); then boxes that overlap horizontally merge while their union overlaps no
+/// other box or obstacle.
 pub fn column_boxes(blocks: &[Rect], obstacles: &[Rect]) -> Vec<Rect> {
     let mut order: Vec<usize> = (0..blocks.len()).collect();
     order.sort_by(|&a, &b| {
         let (ra, rb) = (&blocks[a], &blocks[b]);
         ra.y0.total_cmp(&rb.y0).then(ra.x0.total_cmp(&rb.x0))
     });
-    let mut owner: Vec<usize> = alloc::vec![usize::MAX; blocks.len()];
+    let blocked = |grown: &Rect, boxes: &[Rect], skip: usize| {
+        obstacles.iter().any(|o| overlaps(grown, o))
+            || boxes
+                .iter()
+                .enumerate()
+                .any(|(j, o)| j != skip && overlaps(grown, o))
+    };
     let mut boxes: Vec<Rect> = Vec::new();
-    for &i in &order {
+    for (n, &i) in order.iter().enumerate() {
         let b = &blocks[i];
-        let target = boxes.iter().enumerate().position(|(k, bx)| {
-            if !x_overlap(bx, b) {
-                return false;
-            }
-            let grown = bx.union(b);
-            !obstacles.iter().any(|o| overlaps(&grown, o))
-                && !blocks
-                    .iter()
-                    .enumerate()
-                    .any(|(j, o)| j != i && owner[j] != k && overlaps(&grown, o))
+        let pending = &order[n + 1..];
+        let target = (0..boxes.len()).find(|&k| {
+            let grown = boxes[k].union(b);
+            x_overlap(&boxes[k], b)
+                && !blocked(&grown, &boxes, k)
+                && !pending.iter().any(|&j| overlaps(&grown, &blocks[j]))
         });
         match target {
-            Some(k) => {
-                boxes[k] = boxes[k].union(b);
-                owner[i] = k;
-            }
-            None => {
-                owner[i] = boxes.len();
-                boxes.push(*b);
-            }
+            Some(k) => boxes[k] = boxes[k].union(b),
+            None => boxes.push(*b),
         }
     }
+    merge_boxes(&mut boxes, &blocked);
     boxes
+}
+
+/// Merge horizontally overlapping boxes whose union is free, until none is left.
+fn merge_boxes(boxes: &mut Vec<Rect>, blocked: &impl Fn(&Rect, &[Rect], usize) -> bool) {
+    'again: loop {
+        for i in 0..boxes.len() {
+            for j in i + 1..boxes.len() {
+                if !x_overlap(&boxes[i], &boxes[j]) {
+                    continue;
+                }
+                let u = boxes[i].union(&boxes[j]);
+                let others: Vec<Rect> = boxes
+                    .iter()
+                    .enumerate()
+                    .filter(|&(k, _)| k != i && k != j)
+                    .map(|(_, r)| *r)
+                    .collect();
+                if !blocked(&u, &others, usize::MAX) {
+                    boxes[i] = u;
+                    boxes.remove(j);
+                    continue 'again;
+                }
+            }
+        }
+        return;
+    }
 }
 
 /// Reading order of boxes and tables: top to bottom, then one insertion pass moving an item
@@ -122,14 +147,14 @@ mod tests {
     fn blocks_join_across_any_gap_when_nothing_is_in_the_way() {
         let blocks = [r(100.0, 88.0, 315.0, 129.0), r(100.0, 488.0, 315.0, 529.0)];
         assert_eq!(column_boxes(&blocks, &[]), [r(100.0, 88.0, 315.0, 529.0)]);
-        // Negative control: a block beside a narrow first paragraph, inside what the grown box
-        // would cover, keeps the paragraphs apart; the lower one joins that block instead.
+        // Measured: a block beside a narrow first paragraph first sends the lower one into its
+        // own box, then the boxes merge, since their union covers nothing else.
         let a = r(100.0, 88.0, 200.0, 129.0);
         let c = r(250.0, 300.0, 400.0, 320.0);
-        assert_eq!(
-            column_boxes(&[a, blocks[1], c], &[]),
-            [a, c.union(&blocks[1])]
-        );
+        let all = a.union(&c).union(&blocks[1]);
+        assert_eq!(column_boxes(&[a, blocks[1], c], &[]), [all]);
+        // Negative control: as an obstacle (a table) the same rectangle keeps all apart.
+        assert_eq!(column_boxes(&[a, blocks[1]], &[c]), [a, blocks[1]]);
     }
 
     #[test]

@@ -21,6 +21,8 @@ pub(super) struct SrcSpan {
 pub(super) struct SrcLine {
     pub(super) spans: Range<u32>,
     pub(super) bbox: Rect,
+    /// The bbox with blank spans too: what the column finder sees.
+    pub(super) full: Rect,
     pub(super) block: u32,
     pub(super) line_no: u32,
 }
@@ -50,20 +52,23 @@ impl LineSource {
                 }
                 let start = src.spans.len() as u32;
                 let mut bbox: Option<Rect> = None;
+                let mut full: Option<Rect> = None;
                 for si in line.spans.clone().filter(|&s| keep[s as usize]) {
                     let s = &page.spans[si as usize];
                     let chars = &page.chars[s.chars.start as usize..s.chars.end as usize];
+                    let r = frame.rect(&s.bbox);
+                    full = Some(full.map_or(r, |b| b.union(&r)));
                     if chars.iter().all(|c| is_white(c.c)) {
                         continue;
                     }
-                    let r = frame.rect(&s.bbox);
                     bbox = Some(bbox.map_or(r, |b| b.union(&r)));
                     src.spans.push(SrcSpan { span: si, bbox: r });
                 }
-                if let Some(bbox) = bbox {
+                if let (Some(bbox), Some(full)) = (bbox, full) {
                     src.lines.push(SrcLine {
                         spans: start..src.spans.len() as u32,
                         bbox,
+                        full,
                         block: block.number,
                         line_no: n as u32,
                     });
@@ -73,13 +78,14 @@ impl LineSource {
         src
     }
 
-    /// Boxes of the text blocks (unions of their horizontal lines), for the column finder.
+    /// Boxes of the text blocks (unions of their horizontal lines with any text, blank spans
+    /// included), for the column finder.
     pub fn block_boxes(&self) -> Vec<(u32, Rect)> {
         let mut out: Vec<(u32, Rect)> = Vec::new();
         for l in &self.lines {
             match out.last_mut() {
-                Some((b, r)) if *b == l.block => *r = r.union(&l.bbox),
-                _ => out.push((l.block, l.bbox)),
+                Some((b, r)) if *b == l.block => *r = r.union(&l.full),
+                _ => out.push((l.block, l.full)),
             }
         }
         out
