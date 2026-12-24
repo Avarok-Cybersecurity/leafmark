@@ -123,23 +123,23 @@ Machine: Apple M3 Max, 16 cores, 64 GB, macOS-27.2-arm64-arm-64bit, Python 3.12.
   <img src="assets/bench-to_markdown.svg" alt="PDF to Markdown, whole document: seconds per document for each contender, as in the table below" width="100%">
 </picture>
 
-| document | pages | leafmark, 1 thread | leafmark, 16 threads | pymupdf4llm (classic) | pymupdf4llm (default, layout) | pdf_oxide | pymupdf4llm classic ÷ leafmark (1 thread / 16 threads) | pymupdf4llm default ÷ leafmark (1 thread / 16 threads) | pdf_oxide ÷ leafmark (1 thread / 16 threads) |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| attention | 15 | 16.1 ms | 7.9 ms | 1.71 s | 1.82 s | 97.0 ms | **106×** / 217× | **113×** / 232× | **6.0×** / 12× |
-| bert | 16 | 11.7 ms | 5.1 ms | 2.58 s | 2.39 s | 116 ms | **221×** / 505× | **204×** / 467× | **9.9×** / 23× |
-| resnet | 12 | 11.7 ms | 4.4 ms | 4.50 s | 2.55 s | 116 ms | **384×** / 1032× | **217×** / 585× | **9.9×** / 27× |
-| adam | 15 | 13.9 ms | 8.8 ms | 5.56 s | 1.66 s | 142 ms | **401×** / 631× | **120×** / 189× | **10×** / 16× |
-| bahdanau | 15 | 7.3 ms | 4.4 ms | 2.12 s | 1.68 s | 104 ms | **290×** / 479× | **230×** / 379× | **14×** / 24× |
-| vit | 22 | 21.4 ms | 8.6 ms | 6.52 s | 2.82 s | 135 ms | **305×** / 761× | **132×** / 329× | **6.3×** / 16× |
-| lora | 26 | 80.1 ms | 57.9 ms | 17.2 s | 15.8 s | 349 ms | **215×** / 297× | **197×** / 272× | **4.4×** / 6.0× |
-| gpt3 | 75 | 22.6 ms | 8.2 ms | 7.56 s | 12.4 s | 316 ms | **334×** / 923× | **546×** / 1509× | **14×** / 39× |
-| llama2 | 77 | 184 ms | 137 ms | 23.2 s | 15.9 s | 540 ms | **126×** / 169× | **87×** / 116× | **2.9×** / 3.9× |
-| gpt4 | 100 | 34.1 ms | 8.7 ms | 9.26 s | 9.49 s | 354 ms | **272×** / 1071× | **278×** / 1097× | **10×** / 41× |
-| fips197 | 46 | 32.9 ms | 12.8 ms | 6.18 s | 4.33 s | 216 ms | **188×** / 483× | **131×** / 338× | **6.6×** / 17× |
-| fips203 | 56 | 39.8 ms | 33.8 ms | 4.24 s | 4.44 s | 468 ms | **106×** / 125× | **112×** / 131× | **12×** / 14× |
-| sp800-63b | 80 | 32.9 ms | 8.6 ms | 7.47 s | 6.58 s | 217 ms | **227×** / 873× | **200×** / 769× | **6.6×** / 25× |
-| sp800-53 | 492 | 268 ms | 83.7 ms | 81.9 s | 55.3 s | 2.29 s | **305×** / 978× | **206×** / 661× | **8.5×** / 27× |
-| iso32000 | 756 | 642 ms | 151 ms | 112.6 s | 75.1 s | 3.67 s | **175×** / 748× | **117×** / 499× | **5.7×** / 24× |
+| document | pages | leafmark, 1 thread | leafmark, 16 threads | pymupdf4llm (classic) | pymupdf4llm classic ÷ leafmark (1 thread / 16 threads) |
+|---|---:|---:|---:|---:|---:|
+| attention | 15 | 16.1 ms | 7.9 ms | 1.71 s | **106×** / 217× |
+| bert | 16 | 11.7 ms | 5.1 ms | 2.58 s | **221×** / 505× |
+| resnet | 12 | 11.7 ms | 4.4 ms | 4.50 s | **384×** / 1032× |
+| adam | 15 | 13.9 ms | 8.8 ms | 5.56 s | **401×** / 631× |
+| bahdanau | 15 | 7.3 ms | 4.4 ms | 2.12 s | **290×** / 479× |
+| vit | 22 | 21.4 ms | 8.6 ms | 6.52 s | **305×** / 761× |
+| lora | 26 | 80.1 ms | 57.9 ms | 17.2 s | **215×** / 297× |
+| gpt3 | 75 | 22.6 ms | 8.2 ms | 7.56 s | **334×** / 923× |
+| llama2 | 77 | 184 ms | 137 ms | 23.2 s | **126×** / 169× |
+| gpt4 | 100 | 34.1 ms | 8.7 ms | 9.26 s | **272×** / 1071× |
+| fips197 | 46 | 32.9 ms | 12.8 ms | 6.18 s | **188×** / 483× |
+| fips203 | 56 | 39.8 ms | 33.8 ms | 4.24 s | **106×** / 125× |
+| sp800-63b | 80 | 32.9 ms | 8.6 ms | 7.47 s | **227×** / 873× |
+| sp800-53 | 492 | 268 ms | 83.7 ms | 81.9 s | **305×** / 978× |
+| iso32000 | 756 | 642 ms | 151 ms | 112.6 s | **175×** / 748× |
 
 ### get_text("text") on every page
 
@@ -148,23 +148,23 @@ Machine: Apple M3 Max, 16 cores, 64 GB, macOS-27.2-arm64-arm-64bit, Python 3.12.
   <img src="assets/bench-get_text_text.svg" alt="get_text("text") on every page: seconds per document for each contender, as in the table below" width="100%">
 </picture>
 
-| document | pages | leafmark, 1 thread | leafmark, 16 threads | PyMuPDF | pdf_oxide | PyMuPDF ÷ leafmark (1 thread / 16 threads) | pdf_oxide ÷ leafmark (1 thread / 16 threads) |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| attention | 15 | 16.6 ms | 6.8 ms | 72.1 ms | 76.9 ms | **4.4×** / 11× | **4.6×** / 11× |
-| bert | 16 | 7.4 ms | 2.4 ms | 65.2 ms | 99.5 ms | **8.8×** / 27× | **13×** / 41× |
-| resnet | 12 | 7.5 ms | 2.3 ms | 85.6 ms | 91.6 ms | **11×** / 37× | **12×** / 40× |
-| adam | 15 | 6.6 ms | 3.4 ms | 48.9 ms | 115 ms | **7.4×** / 15× | **17×** / 34× |
-| bahdanau | 15 | 4.7 ms | 2.0 ms | 51.1 ms | 72.9 ms | **11×** / 25× | **16×** / 36× |
-| vit | 22 | 15.4 ms | 6.4 ms | 91.0 ms | 98.3 ms | **5.9×** / 14× | **6.4×** / 15× |
-| lora | 26 | 31.1 ms | 19.9 ms | 147 ms | 264 ms | **4.7×** / 7.4× | **8.5×** / 13× |
-| gpt3 | 75 | 15.2 ms | 4.9 ms | 213 ms | 226 ms | **14×** / 43× | **15×** / 46× |
-| llama2 | 77 | 151 ms | 111 ms | 477 ms | 399 ms | **3.2×** / 4.3× | **2.7×** / 3.6× |
-| gpt4 | 100 | 26.2 ms | 6.3 ms | 262 ms | 248 ms | **10×** / 42× | **9.5×** / 40× |
-| fips197 | 46 | 25.2 ms | 7.4 ms | 118 ms | 103 ms | **4.7×** / 16× | **4.1×** / 14× |
-| fips203 | 56 | 23.5 ms | 6.8 ms | 152 ms | 202 ms | **6.5×** / 22× | **8.6×** / 30× |
-| sp800-63b | 80 | 28.6 ms | 7.0 ms | 201 ms | 116 ms | **7.1×** / 29× | **4.1×** / 17× |
-| sp800-53 | 492 | 224 ms | 59.0 ms | 1.67 s | 868 ms | **7.4×** / 28× | **3.9×** / 15× |
-| iso32000 | 756 | 238 ms | 42.4 ms | 2.04 s | 1.29 s | **8.5×** / 48× | **5.4×** / 30× |
+| document | pages | leafmark, 1 thread | leafmark, 16 threads | PyMuPDF | PyMuPDF ÷ leafmark (1 thread / 16 threads) |
+|---|---:|---:|---:|---:|---:|
+| attention | 15 | 16.6 ms | 6.8 ms | 72.1 ms | **4.4×** / 11× |
+| bert | 16 | 7.4 ms | 2.4 ms | 65.2 ms | **8.8×** / 27× |
+| resnet | 12 | 7.5 ms | 2.3 ms | 85.6 ms | **11×** / 37× |
+| adam | 15 | 6.6 ms | 3.4 ms | 48.9 ms | **7.4×** / 15× |
+| bahdanau | 15 | 4.7 ms | 2.0 ms | 51.1 ms | **11×** / 25× |
+| vit | 22 | 15.4 ms | 6.4 ms | 91.0 ms | **5.9×** / 14× |
+| lora | 26 | 31.1 ms | 19.9 ms | 147 ms | **4.7×** / 7.4× |
+| gpt3 | 75 | 15.2 ms | 4.9 ms | 213 ms | **14×** / 43× |
+| llama2 | 77 | 151 ms | 111 ms | 477 ms | **3.2×** / 4.3× |
+| gpt4 | 100 | 26.2 ms | 6.3 ms | 262 ms | **10×** / 42× |
+| fips197 | 46 | 25.2 ms | 7.4 ms | 118 ms | **4.7×** / 16× |
+| fips203 | 56 | 23.5 ms | 6.8 ms | 152 ms | **6.5×** / 22× |
+| sp800-63b | 80 | 28.6 ms | 7.0 ms | 201 ms | **7.1×** / 29× |
+| sp800-53 | 492 | 224 ms | 59.0 ms | 1.67 s | **7.4×** / 28× |
+| iso32000 | 756 | 238 ms | 42.4 ms | 2.04 s | **8.5×** / 48× |
 
 ### Fidelity
 
@@ -196,7 +196,7 @@ pdf_oxide is the fastest other permissive extractor measured here; it writes its
 
 - **One machine.** Every number comes from one Apple M3 Max shared with other work; the load is recorded per cell in the JSON lines. Other CPUs, especially with fewer cores, will see smaller multi-thread gains.
 - **One corpus.** 15 born-digital PDFs, mostly papers and standards. Scanned PDFs (no text layer), forms, heavily designed brochures and right-to-left scripts are not in it.
-- **Classic engine only.** pymupdf4llm's default layout model detects figures, tables and reading order with a neural network; leafmark is compared with the classic engine, because a trained model's output cannot be reproduced from its behaviour. The layout engine's own numbers are in the tables for scale.
+- **Classic engine only.** pymupdf4llm's default layout model detects figures, tables and reading order with a neural network; leafmark is compared with the classic engine, because a trained model's output cannot be reproduced from its behaviour. The layout engine's own times are in [docs/BENCHMARKS.md](docs/BENCHMARKS.md), and its fidelity is in the table above.
 - **Fidelity is not identity.** The table above is a mean; some documents score lower, mostly where pymupdf4llm drops text inside vector figures. [docs/design/11-markdown.md](docs/design/11-markdown.md) lists every known difference.
 - **Whole-document time from Python.** Each cell includes opening the file and building the Python result, in a fresh process after a one-page warm-up. Library-only Rust timings are lower.
 

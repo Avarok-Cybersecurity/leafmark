@@ -36,25 +36,31 @@ for (const w of config.workloads) {
       outputs.set(`assets/bench-${w.id}${theme === 'dark' ? '-dark' : ''}.svg`, barChart({ title: w.title, subtitle, groups, series, theme }).svg);
     }
   }
-  const [ours1, oursAll, ...theirs] = w.series;
-  const head = `| document | pages | ${w.series.map(label).join(' | ')} | ${theirs.map((t) => `${t.short} ÷ leafmark (1 thread / ${all} threads)`).join(' | ')} |`;
-  const rule = `|---|---:|${w.series.map(() => '---:').join('|')}|${theirs.map(() => '---:').join('|')}|`;
-  const rows = config.docs.map((doc) => {
-    const v = w.series.map((s) => seconds(run.records, key(s, w, doc)));
-    const ratios = theirs.map((t) => {
-      const ts = seconds(run.records, key(t, w, doc));
-      return `**${fmtRatio(v[0], ts)}** / ${fmtRatio(v[1], ts)}`;
+  const tableOf = (series) => {
+    const theirs = series.slice(2);
+    const head = `| document | pages | ${series.map(label).join(' | ')} | ${theirs.map((t) => `${t.short} ÷ leafmark (1 thread / ${all} threads)`).join(' | ')} |`;
+    const rule = `|---|---:|${series.map(() => '---:').join('|')}|${theirs.map(() => '---:').join('|')}|`;
+    const rows = config.docs.map((doc) => {
+      const v = series.map((s) => seconds(run.records, key(s, w, doc)));
+      const ratios = theirs.map((t) => {
+        const ts = seconds(run.records, key(t, w, doc));
+        return `**${fmtRatio(v[0], ts)}** / ${fmtRatio(v[1], ts)}`;
+      });
+      return `| ${doc} | ${pages(doc) ?? '–'} | ${v.map(fmtS).join(' | ')} | ${ratios.join(' | ')} |`;
     });
-    return `| ${doc} | ${pages(doc) ?? '–'} | ${v.map(fmtS).join(' | ')} | ${ratios.join(' | ')} |`;
-  });
-  const table = [head, rule, ...rows].join('\n');
+    return [head, rule, ...rows].join('\n');
+  };
+  // The README (the site's home page) keeps the main comparison only; docs/BENCHMARKS.md has every
+  // contender. A 10-column table on the home page cost the site its Lighthouse performance score.
+  const readmeTable = tableOf(w.series.filter((s) => s.readme !== false));
+  const table = tableOf(w.series);
   const picture = w.chart ? ['<picture>',
     `  <source media="(prefers-color-scheme: dark)" srcset="assets/bench-${w.id}-dark.svg">`,
     `  <img src="assets/bench-${w.id}.svg" alt="${w.title}: seconds per document for each contender, as in the table below" width="100%">`,
     '</picture>', ''] : [];
-  if (w.readme) sections.push([`### ${w.title}`, '', ...picture, table].join('\n'));
+  if (w.readme) sections.push([`### ${w.title}`, '', ...picture, readmeTable].join('\n'));
   full.push([`## ${w.title}`, '', table].join('\n'));
-  void ours1; void oursAll; void record;
+  void record;
 }
 
 const pkgs = [...new Set(config.workloads.flatMap((w) => w.series.map((s) => s.pkg)))];

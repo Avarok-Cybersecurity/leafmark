@@ -9,8 +9,8 @@
         { "pkg": "leafmark", "threads": 1, "label": "leafmark, 1 thread" },
         { "pkg": "leafmark", "threads": "all", "label": "leafmark, {all} threads" },
         { "pkg": "pymupdf4llm-classic", "threads": 1, "label": "pymupdf4llm (classic)", "short": "pymupdf4llm classic" },
-        { "pkg": "pymupdf4llm", "threads": 1, "label": "pymupdf4llm (default, layout)", "short": "pymupdf4llm default" },
-        { "pkg": "pdf_oxide", "threads": 1, "label": "pdf_oxide", "short": "pdf_oxide" }
+        { "pkg": "pymupdf4llm", "threads": 1, "label": "pymupdf4llm (default, layout)", "short": "pymupdf4llm default", "readme": false },
+        { "pkg": "pdf_oxide", "threads": 1, "label": "pdf_oxide", "short": "pdf_oxide", "readme": false }
       ]
     },
     {
@@ -19,7 +19,7 @@
         { "pkg": "leafmark", "threads": 1, "label": "leafmark, 1 thread" },
         { "pkg": "leafmark", "threads": "all", "label": "leafmark, {all} threads" },
         { "pkg": "pymupdf", "threads": 1, "label": "PyMuPDF", "short": "PyMuPDF" },
-        { "pkg": "pdf_oxide", "threads": 1, "label": "pdf_oxide", "short": "pdf_oxide" }
+        { "pkg": "pdf_oxide", "threads": 1, "label": "pdf_oxide", "short": "pdf_oxide", "readme": false }
       ]
     },
     {
