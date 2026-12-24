@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/leafmark"]
+members = ["crates/leafmark", "crates/leafmark-py"]
 
 [workspace.package]
 version = "0.1.0"

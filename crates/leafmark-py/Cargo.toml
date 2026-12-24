@@ -1,0 +1,23 @@
+[package]
+name = "leafmark-py"
+description = "Python bindings for leafmark: pymupdf4llm's to_markdown and PyMuPDF's text API in pure Rust"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+publish = false
+
+[lib]
+name = "leafmark_py"
+crate-type = ["cdylib"]
+
+[dependencies]
+leafmark = { path = "../leafmark", features = ["std", "parallel"] }
+pyo3 = { version = "0.30", features = ["extension-module", "abi3-py39"] }
+rayon = "1.10"
+
+[lints]
+workspace = true
