@@ -84,15 +84,7 @@ fn with_input<T>(
     pages: &[Extracted],
     f: impl FnOnce(&DocumentInput<'_>) -> Result<T, markdown::Error>,
 ) -> Result<T, ConvertError> {
-    let toc: Vec<markdown::TocEntry> = doc
-        .toc()?
-        .into_iter()
-        .map(|t| markdown::TocEntry {
-            level: u8::try_from(t.level).unwrap_or(u8::MAX),
-            title: t.title,
-            page: i64::from(t.page),
-        })
-        .collect();
+    let toc = crate::api::markdown_toc(doc)?;
     let inputs: Vec<PageInput<'_>> = pages
         .iter()
         .enumerate()
