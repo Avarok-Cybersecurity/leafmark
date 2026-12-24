@@ -1,6 +1,6 @@
 /target
 /.venv*
-/corpus/
+/corpus
 __pycache__/
 *.so
 /node_modules/
