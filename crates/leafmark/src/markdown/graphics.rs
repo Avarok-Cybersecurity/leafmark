@@ -98,7 +98,11 @@ mod tests {
         let page = Rect::new(0.0, 0.0, 595.0, 842.0);
         assert!(!large_enough(&Rect::new(0.0, 0.0, 20.0, 20.0), &page, 0.05));
         // Width or height at most the limit is enough to ignore it.
-        assert!(!large_enough(&Rect::new(0.0, 0.0, 300.0, 20.0), &page, 0.05));
+        assert!(!large_enough(
+            &Rect::new(0.0, 0.0, 300.0, 20.0),
+            &page,
+            0.05
+        ));
         assert!(large_enough(
             &Rect::new(0.0, 0.0, 200.0, 100.0),
             &page,
