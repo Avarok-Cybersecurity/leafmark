@@ -39,12 +39,36 @@ below them. The target's outputs are never committed.
 | `get_text("words")` | word F1 with bbox IoU ≥ 0.5 |
 
 ## The target's own suite
-PyMuPDF's test suite (AGPL) is fetched at the pinned tag in CI and run against leafmark's
-`pymupdf`-compatible module; never committed, never read. Tests that fail with `AttributeError`
-or `NotImplementedError` on a member outside the supported surface are counted as out of scope
-by exception type, not by reading them; every other failure fails the job. The counts (pass, out
-of scope, fail) go in COMPAT.md and the README badge. pymupdf4llm's tests, if its sdist ships
-any, are run the same way.
+CI job `upstream-suite` (`scripts/upstream-suite/run.py`) runs PyMuPDF's own test suite (AGPL),
+unmodified, against leafmark. The release tarball for tag `2.3` is downloaded into a temporary
+directory, checked against the sha256 in `pin.json`, and never committed or read. `shim/` makes
+`import pymupdf` / `fitz` / `pymupdf4llm` resolve to leafmark; the runner refuses an interpreter in
+which the real packages are importable, before and after the run. The suite's conftest
+pip-installs its own test dependencies; `requirements.txt` pins them (via `PIP_CONSTRAINT`).
+pytest's output is discarded: a plugin (`plugin/leafmark_record.py`) records only each test's
+node id, outcome and exception class name. A failure of class `AttributeError`,
+`NotImplementedError`, `ImportError` or `ModuleNotFoundError` is out of scope (the test uses a
+member COMPAT.md lists as not provided). Every other failure is in scope and must be listed,
+with its class, in `known-differences.json`; the job fails on an unlisted one, and on a listed
+one that no longer fails that way, so the list only shrinks. Negative controls: removing the
+listed entry, or adding one that does not fail, each turns the job red.
+
+Result at 2.3 (a collection error counts once for its whole file):
+
+| | Tests |
+|---|---|
+| Total | 543 |
+| Passed | 0 |
+| Skipped by the suite | 0 |
+| Out of scope: `AttributeError` | 535 |
+| Out of scope: `ImportError` | 4 |
+| Out of scope: `ModuleNotFoundError` | 3 |
+| In scope, failing (listed) | 1 (`FileDataError`, a non-PDF input) |
+
+No test reaches leafmark's behaviour yet: a fixture the whole suite uses reads `pymupdf.TOOLS`,
+MuPDF's tool settings, which leafmark does not provide (observed as the name looked up on the
+shim, not from the suite's source). The same run on the real pymupdf 2.3 passes 676 of 689; its
+13 failures are environment-dependent. pymupdf4llm 2.3 is released as a wheel only, with no tests in it.
 
 ## Negative controls
 Every new check is shown to fail once: break the code, watch the check go red, restore, and
