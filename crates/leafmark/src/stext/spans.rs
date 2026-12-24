@@ -60,7 +60,7 @@ impl Builder<'_> {
                 && s.char_flags == rc.char_flags as u32
             {
                 s.chars.end = ci + 1;
-                s.bbox = s.bbox.union(&rc.bbox);
+                s.bbox = s.bbox.include(&rc.bbox);
                 return;
             }
         }
