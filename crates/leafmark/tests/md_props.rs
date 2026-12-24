@@ -90,6 +90,8 @@ proptest! {
     fn table_rows_have_one_cell_per_column(cols in 2usize..6, rows in 2usize..6, seed in any::<u64>()) {
         let xs: Vec<f32> = (0..=cols).map(|c| 50.0 + 80.0 * c as f32).collect();
         let ys: Vec<f32> = (0..=rows).map(|r| 100.0 + 20.0 * r as f32).collect();
+        // A ruled grid with no text is not a table (measured), so the first cell always has text.
+        let seed = seed | 1;
         let mut b = PageBuilder::new(612.0, 792.0);
         for (r, y) in ys[..rows].iter().enumerate() {
             b.block();
