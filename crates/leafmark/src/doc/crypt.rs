@@ -29,9 +29,20 @@ pub struct EncryptionInfo {
     /// The empty user password opens the document.
     pub empty_user: bool,
     owner: Vec<u8>,
+    user: Vec<u8>,
 }
 
 impl EncryptionInfo {
+    /// The `/O` string.
+    pub(crate) fn owner(&self) -> &[u8] {
+        &self.owner
+    }
+
+    /// The `/U` string.
+    pub(crate) fn user(&self) -> &[u8] {
+        &self.user
+    }
+
     /// PyMuPDF's `metadata['encryption']` string.
     pub fn describe(&self) -> String {
         format!(
@@ -74,10 +85,12 @@ impl EncryptionInfo {
             ),
             _ => (256, "AES"),
         };
-        let owner = d
-            .get::<hayro_syntax::object::String<'_>>(b"O")
-            .map(|s| s.as_bytes().to_vec())
-            .unwrap_or_default();
+        let string = |k: &[u8]| {
+            d.get::<hayro_syntax::object::String<'_>>(k)
+                .map(|s| s.as_bytes().to_vec())
+                .unwrap_or_default()
+        };
+        let (owner, user) = (string(b"O"), string(b"U"));
         Some(Self {
             version,
             revision,
@@ -85,6 +98,7 @@ impl EncryptionInfo {
             algorithm,
             empty_user: false,
             owner,
+            user,
         })
     }
 }

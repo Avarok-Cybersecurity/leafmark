@@ -7,6 +7,7 @@ mod links;
 mod md5;
 mod meta;
 mod page;
+mod rev6;
 mod structure;
 mod toc;
 mod trailer;
@@ -124,16 +125,24 @@ impl Document {
         let Some(enc) = self.encryption.clone() else {
             return 1;
         };
-        let user = open_pdf(&self.data, password).ok();
-        let owner = crypt::owner_to_user(&self.data, &enc, password)
-            .and_then(|u| open_pdf(&self.data, &u).ok());
-        let code = match (&user, &owner) {
-            (Some(_), Some(_)) if enc.revision <= 4 => 6,
-            (Some(_), _) => 2,
-            (None, Some(_)) => 4,
-            (None, None) => return 0,
+        let (pdf, code) = if enc.revision >= 5 {
+            let (user, owner) = rev6::check(enc.revision, enc.owner(), enc.user(), password);
+            let code = 2 * i32::from(user) + 4 * i32::from(owner);
+            let pdf = if code == 0 {
+                None
+            } else {
+                open_pdf(&self.data, password).ok()
+            };
+            (pdf, code)
+        } else {
+            let user = open_pdf(&self.data, password).ok();
+            let owner = crypt::owner_to_user(&self.data, &enc, password)
+                .and_then(|u| open_pdf(&self.data, &u).ok());
+            let code = 2 * i32::from(user.is_some()) + 4 * i32::from(owner.is_some());
+            (user.or(owner), code)
         };
-        self.pdf = user.or(owner);
+        let Some(pdf) = pdf else { return 0 };
+        self.pdf = Some(pdf);
         self.parent_tree = ParentCache::default();
         self.auth = code;
         code
