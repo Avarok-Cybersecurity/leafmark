@@ -26,6 +26,7 @@ mod pages;
 mod presentation;
 mod style;
 mod visibility;
+mod writer;
 
 #[cfg(feature = "parallel")]
 pub use crate::exec::Rayon;

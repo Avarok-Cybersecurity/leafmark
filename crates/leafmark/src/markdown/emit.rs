@@ -13,18 +13,8 @@ use super::inline::{render_line, InlineCtx};
 use super::lines::{PageLines, Piece};
 use super::normalize::push_normalized;
 use super::options::TableOutput;
+use super::writer::{Last, Writer};
 use crate::tables::{self, Table};
-
-/// What was emitted last.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Last {
-    Nothing,
-    Header,
-    Body,
-    Code,
-    Fence,
-    Table,
-}
 
 /// Emission inputs.
 pub struct Emitter<'a> {
@@ -40,44 +30,6 @@ pub struct Emitter<'a> {
     pub tables: &'a [Table],
     /// `table_output`.
     pub table_output: TableOutput,
-}
-
-struct Writer<'o> {
-    out: &'o mut String,
-    scratch: String,
-    raw: String,
-    tmp: String,
-    pieces: Vec<Piece>,
-    in_code: bool,
-    last: Last,
-    level: u8,
-    prev_block: Option<u32>,
-    prev_bottom: f32,
-    body_seen: bool,
-    indent: usize,
-    emitted: Vec<u32>,
-}
-
-impl Writer<'_> {
-    /// Make the output end with at least `n` newlines (nothing on an empty page).
-    fn pad(&mut self, n: usize) {
-        if self.out.is_empty() {
-            return;
-        }
-        let have = self.out.len() - self.out.trim_end_matches('\n').len();
-        for _ in have..n {
-            self.out.push('\n');
-        }
-    }
-
-    fn close_code(&mut self) {
-        if self.in_code {
-            self.pad(bl::before_fence_close(self.last == Last::Header));
-            self.out.push_str("```\n");
-            self.in_code = false;
-            self.last = Last::Fence;
-        }
-    }
 }
 
 impl Emitter<'_> {
