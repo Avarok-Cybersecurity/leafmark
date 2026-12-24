@@ -1,0 +1,48 @@
+# leafmark
+
+> leafmark is a pure-Rust PDF to Markdown and text extractor for LLM and RAG pipelines, and a
+> drop-in for pymupdf4llm 2.3's classic to_markdown and PyMuPDF 2.3's text extraction (open,
+> Document, Page.get_text text/words/blocks/dict/rawdict, metadata, get_toc, passwords). It ships
+> as a Python wheel, a Rust crate and a WebAssembly package, converts pages in parallel, and
+> contains no MuPDF code. MIT OR Apache-2.0, no unsafe code.
+
+Python package: leafmark (PyPI https://pypi.org/project/leafmark/), Python 3.9 or newer
+Rust crate: leafmark (crates.io https://crates.io/crates/leafmark), Rust 1.92 or newer, no_std + alloc core
+npm package: @avarok/leafmark (https://www.npmjs.com/package/@avarok/leafmark), wasm32-unknown-unknown
+Version: 0.1.0 (released 2026-12-24)
+License: MIT OR Apache-2.0
+Repository: https://github.com/Avarok-Cybersecurity/leafmark
+Website: https://leafmark.avarok.net
+docs.rs: https://docs.rs/leafmark
+Published by: Avarok Cybersecurity (https://github.com/Avarok-Cybersecurity)
+
+## Migrating from pymupdf4llm
+
+Change the import; no call changes.
+
+    import leafmark as pymupdf4llm      # was: import pymupdf4llm
+    md = pymupdf4llm.to_markdown("input.pdf", pages=[0, 1, 2], page_chunks=False)
+
+Reproduced: the classic engine (use_layout(False)), with the same signature, defaults,
+page_chunks records and errors, plus threads= for parallel pages (identical output). Not
+reproduced: the default layout engine (a machine-learned model shipped in the AGPL wheel;
+use_layout(True) raises NotImplementedError), write_images/embed_images (page rendering is
+planned), and PyMuPDF beyond text extraction. Per-member status:
+https://github.com/Avarok-Cybersecurity/leafmark/blob/main/docs/COMPAT.md
+
+## Speed (Apple M3 Max, 16 cores, median of 5 fresh processes, 15 PDFs, 1,883 pages)
+
+- to_markdown, one thread each: 106x-401x faster than pymupdf4llm 2.3's classic engine per
+  document; the whole corpus takes 1.42 s against 292.5 s. With 16 threads: 125x-1,071x.
+- get_text text, words and dict, one thread: 2.4x-18x faster than PyMuPDF 2.3.
+- Fidelity against pymupdf4llm classic (corpus means): characters 0.940, reading order 0.948,
+  headings precision 0.949 and recall 0.968, table cells F1 0.722. pymupdf4llm's own default
+  engine scores 0.879 characters against its classic engine.
+- Tables: https://github.com/Avarok-Cybersecurity/leafmark/blob/main/docs/BENCHMARKS.md
+
+## Docs
+
+- README: https://github.com/Avarok-Cybersecurity/leafmark#readme
+- Design: https://github.com/Avarok-Cybersecurity/leafmark/blob/main/docs/DESIGN.md
+- Benchmark method: https://github.com/Avarok-Cybersecurity/leafmark/blob/main/docs/design/06-bench.md
+- Markdown differences: https://github.com/Avarok-Cybersecurity/leafmark/blob/main/docs/design/11-markdown.md
