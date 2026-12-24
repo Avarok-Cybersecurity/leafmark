@@ -61,5 +61,35 @@ fails, `dig leafmark.avarok.net` empty. Rejected: quire, folio, glean, sift, vel
 papyr, inkwell (taken on crates/PyPI/npm); pagemill (free, but Adobe PageMill is a past product
 name); leafcut, markleaf, textleaf, pdfwise (free, weaker).
 
+Spec agent result (committed 30bd2f3, before any implementation; pushed as main's root):
+`docs/spec/01..07 + SOURCES.md`. pymupdf4llm licence: **AGPL-3.0-or-later** (LICENSE file; 2.x ships
+inside the pymupdf wheel, the pymupdf4llm 2.3 wheel is an empty shim). **2.3's default
+`to_markdown` engine is a machine-learned layout model (ONNX weights inside the AGPL wheel)**;
+the classic heuristic engine is `use_layout(False)`. leafmark reproduces the classic engine; the
+default engine is benchmarked as a contender and its output compared for information only.
+
+Implementer black-box use (recorded so the protocol is auditable): implementation agents may run
+the installed packages through `scripts/ref-run.py` (public API only) and read the outputs for
+differential comparison, never their source. Outputs stay in scratch, never committed.
+
+Roles:
+- spec agent: Opus subagent "Clean-room spec agent leafmark" (2026-12-23 19:31–20:01).
+- implementer agents (all told in their prompt never to open the targets' source): core extraction,
+  Markdown layer, Markdown calibration, extraction gaps + speed, Python/wasm bindings; plus this
+  orchestrating agent (wrote skeleton, page model, glue, harness).
+
+Phase 1 gate: **green** (verdict + protocol recorded; spec committed before implementation).
+
+## Phase 3 — design
+`docs/DESIGN.md` + chapters 01, 02, 03, 05, 06, 09 (and 10-extraction, 11-markdown from the
+implementers). COMPAT.md pending (written after bindings land).
+
+## Phase 4 — build (in progress)
+- Wave 1 (2026-12-23): extraction (56 tests; text char-similarity 1.0000 on all 15 corpus docs,
+  word F1 0.9998; 5–15× PyMuPDF single-threaded on text per the implementer's dump timings);
+  Markdown layer (92 tests on hand-built pages); harness + fidelity metrics (8 tests, negative
+  control done); CI workflow drafted.
+- Wave 2: Markdown calibration on the real corpus; extraction gaps + profiling; Python/wasm bindings.
+
 ## Open
-- Everything from phase 1 onward.
+- Phases 4 (wave 2) to 10.
