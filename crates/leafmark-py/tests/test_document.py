@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import builtins
 import io
+import os
 import pathlib
 
 import pytest
@@ -150,7 +151,8 @@ def test_tobytes_and_repr(sample_path: str) -> None:
         assert leafmark.open(stream=d.tobytes()).page_count == 3
 
 def test_repr_names_the_file_verbatim_and_counts_documents(sample_path: str, tmp_path: pathlib.Path) -> None:
-    odd = tmp_path / "a\\b'q.pdf"
+    # A quote, and on POSIX a backslash, which PyMuPDF prints unescaped (on Windows the path has them).
+    odd = tmp_path / ("a'q.pdf" if os.name == "nt" else "a\\b'q.pdf")
     odd.write_bytes(pathlib.Path(sample_path).read_bytes())
     first = leafmark.open(str(odd))
     assert repr(first) == f"Document('{odd}')"
