@@ -42,7 +42,11 @@ impl Document {
         let mut it = Interp::new(&self.fonts, *opts, geom.to_page, page_box);
         let raw = page.raw();
         if !opts.has(crate::options::flags::TEXT_IGNORE_ACTUALTEXT) {
-            it.set_mcid_text(super::structure::mcid_actual_text(pdf, raw));
+            it.set_mcid_text(super::structure::mcid_actual_text(
+                pdf,
+                &self.parent_tree,
+                raw,
+            ));
         }
         let mut content = Vec::new();
         if let Some(s) = raw.get::<Stream<'_>>(b"Contents") {

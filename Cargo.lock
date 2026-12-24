@@ -237,6 +237,7 @@ version = "0.1.0"
 dependencies = [
  "hayro-syntax",
  "libm",
+ "memchr",
  "proptest",
  "rayon",
  "ttf-parser",

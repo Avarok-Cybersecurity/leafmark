@@ -8,7 +8,7 @@ use alloc::vec::Vec;
 use hayro_syntax::object::{Dict, FromBytes, Name};
 
 use super::md5::{md5, rc4};
-use super::trailer::trailers;
+use super::trailer::{find, rfind, trailers};
 
 const PAD: [u8; 32] = [
     0x28, 0xBF, 0x4E, 0x5E, 0x4E, 0x75, 0x8A, 0x41, 0x64, 0x00, 0x4E, 0x56, 0xFF, 0xFA, 0x01, 0x08,
@@ -89,22 +89,19 @@ impl EncryptionInfo {
     }
 }
 
-/// Parses `n g obj << … >>` by scanning (the Encrypt dictionary is never itself encrypted).
+/// Parses `n g obj << … >>` by scanning from the end, so the last definition (the one an
+/// incremental update made) wins. The Encrypt dictionary is never itself encrypted.
 fn object_dict(data: &[u8], id: hayro_syntax::object::ObjectIdentifier) -> Option<Dict<'_>> {
     let pat = format!("{} {} obj", id.obj_number, id.gen_number);
-    let mut from = 0;
-    while let Some(p) = data[from..]
-        .windows(pat.len())
-        .position(|w| w == pat.as_bytes())
-    {
-        let at = from + p;
+    let mut end = data.len();
+    while let Some(at) = rfind(&data[..end], pat.as_bytes()) {
         let boundary = at == 0 || !data[at - 1].is_ascii_digit();
         if boundary {
             let rest = &data[at + pat.len()..];
-            let open = rest.windows(2).take(64).position(|w| w == b"<<")?;
+            let open = find(&rest[..rest.len().min(66)], b"<<")?;
             return Dict::from_bytes(&rest[open..]);
         }
-        from = at + 1;
+        end = at;
     }
     None
 }
@@ -151,7 +148,7 @@ pub fn count_page_objects(data: &[u8]) -> usize {
     let mut n = 0;
     for pat in [&b"/Type/Page"[..], b"/Type /Page"] {
         let mut i = 0;
-        while let Some(p) = data[i..].windows(pat.len()).position(|w| w == pat) {
+        while let Some(p) = find(&data[i..], pat) {
             let end = i + p + pat.len();
             if data.get(end) != Some(&b's') {
                 n += 1;

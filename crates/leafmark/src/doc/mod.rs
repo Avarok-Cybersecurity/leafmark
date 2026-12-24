@@ -24,6 +24,7 @@ pub use toc::{TocDest, TocEntry};
 
 use crate::error::Error;
 use crate::font::FontCache;
+use structure::ParentCache;
 
 struct Bytes(Arc<[u8]>);
 
@@ -38,6 +39,8 @@ pub struct Document {
     data: Arc<[u8]>,
     pdf: Option<Pdf>,
     fonts: FontCache,
+    /// Parsed `/ParentTree` nodes, filled as pages look keys up.
+    parent_tree: ParentCache,
     encryption: Option<EncryptionInfo>,
     /// Result of the last successful authentication (1 = none needed).
     auth: i32,
@@ -99,6 +102,7 @@ impl Document {
             data,
             pdf,
             fonts: FontCache::default(),
+            parent_tree: ParentCache::default(),
             encryption,
             auth,
             version,
@@ -130,6 +134,7 @@ impl Document {
             (None, None) => return 0,
         };
         self.pdf = user.or(owner);
+        self.parent_tree = ParentCache::default();
         self.auth = code;
         code
     }

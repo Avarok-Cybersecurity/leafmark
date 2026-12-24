@@ -1,7 +1,6 @@
 //! Fonts: building per-code Unicode and width tables once per font (ISO 32000-1 §9.5–§9.10).
 
 pub mod agl;
-mod cache;
 pub mod cmap;
 mod composite;
 mod desc;
@@ -15,7 +14,8 @@ pub mod uni;
 use alloc::boxed::Box;
 use alloc::sync::Arc;
 
-pub use cache::FontCache;
+/// Fonts keyed by (object number, generation).
+pub type FontCache = crate::cache::Cache<(i32, i32), Font>;
 use cmap::{EncodingCMap, ToUnicode};
 use uni::{Uni, UniPool};
 

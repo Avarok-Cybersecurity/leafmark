@@ -25,6 +25,8 @@ hayro-syntax = { version = "0.8", default-features = false }
 ttf-parser = { version = "0.25", default-features = false, features = ["opentype-layout", "glyph-names", "no-std-float"] }
 # Float functions (sqrt, atan2, round) in no_std builds.
 libm = "0.2"
+# Substring search over whole files (trailer and object scans).
+memchr = { version = "2.7", default-features = false }
 rayon = { version = "1.10", optional = true }
 
 [[bin]]
