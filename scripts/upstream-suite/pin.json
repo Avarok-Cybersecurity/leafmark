@@ -1,0 +1,8 @@
+{
+  "repo": "pymupdf/PyMuPDF",
+  "tag": "2.3",
+  "url": "https://github.com/pymupdf/PyMuPDF/archive/refs/tags/2.3.tar.gz",
+  "sha256": "80648de9aa1d7bc74ab53934a35ed1f2977a2d9d9f5f8378dd3156e776308c05",
+  "tests_dir": "tests",
+  "timeout_seconds": 3600
+}

@@ -41,6 +41,8 @@ of their code; those lines were not used for any rule in this spec.
 | ISO 32000-1:2008 (Adobe's free copy, corpus file `corpus/iso32000.pdf`) | 2008, Adobe copyright | 07 (section numbers via its outline; §7.9.4, §9.6.2.2, §9.10, Annex D notes and Foreword patent statement read as text) |
 | ISO 32000-2 §7.6.4.3 (Algorithms 2.A/2.B) / Adobe Supplement to ISO 32000 (Extension Level 3/8) | from the agent's knowledge of the published standard; not re-read | 07 §13 R5/R6 — implementer should verify against the standard text |
 | Adobe Glyph List Specification, Adobe TN #5004 (AFM), TN #5014 (CMap) | published specs (knowledge) | 07 §5, §7 |
+| https://pymupdf.readthedocs.io/en/latest/tools.html | ≤2.3 | 08 (Tools members, documented defaults and behaviour) |
+| https://pymupdf.readthedocs.io/en/latest/changes.html (full page, all three parts) | 1.16.0 … 2.3 | 08 (history of the warnings buffer, display defaults, glyph/subset/quad switches) |
 
 The npm/crate research was done by a helper agent under the same rules (only `.d.ts`,
 readthedocs and docs.rs signature pages); its notes are in the session scratchpad, not in the repo.
@@ -60,6 +62,7 @@ All with `~/avarok/leafmark/.venv-ref/bin/python -I` (isolated mode), single pro
 | `rawpdf.py` (own minimal PDF writer), `edge_gen.py`, `edge_gen2.py`, `edge_space*.py`, `edge_ws.py`, `edge_vert.py`, `zero.py`, `edge_eval.py` | raw-byte edge-case PDFs (ligatures, soft hyphen, Type 3, odd glyph names, Tz/Ts/Tc/Tw/Tm, render modes, CropBox/clip, fake bold, Form XObject, ActualText, encodings, inheritance, broken xref, zero pages, Identity-H with/without ToUnicode, RTL, zero-width, annotations, vertical) and space/line/block thresholds |
 | `corp.py` | classic and layout to_markdown with `write_images` on attention p3+p9, iso32000 p21–22, sp800-63b p15 |
 | `timing.py` | one timing run on attention, sp800-63b, gpt3 (06) |
+| `tools1.py`–`tools10.py` (data in `.spec-scratch/tools/`) | 08: `TOOLS` member list, `inspect.signature`, `__doc__` one-liners, `inspect.getattr_static` kinds; message buffer and display switches on attention.pdf and generated broken PDFs (bad startxref, garbage stream, bad Flate, unknown operators, missing XObject/font, unterminated string, 40 repeats, 3000 opens); stdout/stderr and `set_messages(path=)` capture; glyph-height/subset/quad switches in fresh processes; gen_id, store, aa level, annot stem |
 | ad-hoc `-c` snippets | psutil child-process/thread count in layout mode; ISO 32000 outline search and page text for §7.9.4, §9.6.2.2, §9.10, Annex D, Foreword |
 
 The full corpus was **not** run through to_markdown (three documents for timing only).

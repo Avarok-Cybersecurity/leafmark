@@ -1,0 +1,14 @@
+# Markdown fidelity gate: corpus averages of bench/scripts/md_fidelity.py (default sample,
+# up to 60 pages per document) against pymupdf4llm 2.3 classic. Each threshold is the level
+# met when it was set, rounded down, so any regression fails:
+#   .venv-ref/bin/python bench/scripts/md_fidelity.py --gate bench/fidelity-gate.toml
+# The brief's targets (0.97 / 0.90) and why some are not met yet: docs/design/11-markdown.md.
+[thresholds]
+char_similarity = 0.939
+reading_order = 0.946
+headings_p = 0.980
+headings_r = 0.974
+lists_p = 0.826
+lists_r = 0.806
+table_cells_f1 = 0.691
+tables_matched = 0.983

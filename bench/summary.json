@@ -1,0 +1,22 @@
+{
+  "machine": "Apple M3 Max, 16 cores, 64 GB, macOS-27.2-arm64-arm-64bit, Python 3.12.10, rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "versions": "leafmark 0.1.0; pymupdf4llm-classic 2.3; pymupdf4llm 2.3; pdf_oxide 0.3.79; pymupdf 2.3",
+  "headline": {
+    "workload": "to_markdown",
+    "versus": "pymupdf4llm-classic",
+    "one_thread": {
+      "min": 105.9,
+      "max": 400.6
+    },
+    "all_threads": {
+      "min": 125.3,
+      "max": 1070.8
+    },
+    "threads": 16
+  },
+  "corpus_seconds": {
+    "leafmark_1": 1.42,
+    "leafmark_16": 0.54,
+    "pymupdf4llm-classic": 292.5
+  }
+}

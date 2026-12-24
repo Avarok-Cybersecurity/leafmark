@@ -1,0 +1,6 @@
+{
+ "about": "In-scope failures of pymupdf/PyMuPDF 2.3's suite on leafmark: node id -> exception class. Written by run.py --write-known; the list only shrinks.",
+ "tests": {
+  "tests/test_nonpdf.py": "FileDataError"
+ }
+}

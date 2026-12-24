@@ -1,0 +1,38 @@
+leafmark is an independent implementation of PDF text and structure extraction: document and
+page-tree reading, content-stream interpretation, font encodings and Unicode mapping, grouping
+into spans, lines and blocks, and Markdown conversion with table detection. It was written from a
+clean-room behavioural specification (docs/spec/) and from the published standards:
+
+  * ISO 32000-1:2008, Document management — Portable document format — Part 1: PDF 1.7
+    (Adobe's public copy), including the standard security handler (RC4, AES-128, AES-256)
+  * Adobe Glyph List Specification and the Adobe Glyph List / ZapfDingbats list
+  * Adobe Font Metrics (AFM) File Format Specification; Adobe Technical Notes 5014 (CMap and
+    CIDFont files) and 5176 (CFF)
+  * The OpenType and TrueType specifications
+
+Its Python API is compatible with pymupdf4llm 2.3 (`to_markdown`, classic engine) and with the
+text-extraction members of PyMuPDF 2.3, which are licensed under AGPL-3.0-or-later (or a
+commercial licence from Artifex). No code, comments, tests or documentation text was taken from
+MuPDF, PyMuPDF, pymupdf4llm, MuPDF.js, the `mupdf` crate, or any other copyleft project. The
+specification was written by a separate author from public documentation, published type
+signatures, changelogs, issues and black-box runs of the installed packages; the implementers
+worked from that specification and the standards and never read those projects' source. The
+installed packages are run as black-box oracles in differential tests and benchmarks only.
+
+Dependencies (all permissive): hayro-syntax (Apache-2.0 OR MIT) for the PDF object, xref and
+filter layer; read-fonts (MIT OR Apache-2.0) for embedded font programs; sha2 and aes (MIT OR
+Apache-2.0) for the AES-256 password checks; rayon and libm (MIT OR Apache-2.0); memchr
+(Unlicense OR MIT); PyO3 (MIT OR Apache-2.0) and wasm-bindgen (MIT OR Apache-2.0) in the bindings.
+
+Data files shipped in crates/leafmark/data/:
+  * afm/: the 14 Adobe Core AFM files, unmodified, with Adobe's MustRead.html, which permits use,
+    copying and distribution provided the notices are retained and the files are distributed
+    with it. leafmark compiles width and metric tables from them at build time.
+  * agl/: the Adobe Glyph List and ZapfDingbats list (BSD-3-Clause, Copyright 2002-2019 Adobe;
+    LICENSE.md beside them), plus supplement.txt, leafmark's own additions.
+
+No patents are known to cover extracting text from PDF files; this licence grants no patent
+licence for any standard.
+
+The brand assets under assets/ are leafmark's own. The benchmark corpus (bench/corpus.tsv) is
+fetched from its public sources at benchmark time and not redistributed.

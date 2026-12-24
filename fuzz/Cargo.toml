@@ -1,0 +1,37 @@
+[package]
+name = "leafmark-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2021"
+license = "MIT OR Apache-2.0"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+leafmark = { path = "../crates/leafmark" }
+
+# Not a member of the main workspace: built only by `cargo fuzz`.
+[workspace]
+
+[[bin]]
+name = "open_document"
+path = "fuzz_targets/open_document.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "content_lexer"
+path = "fuzz_targets/content_lexer.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "cmap"
+path = "fuzz_targets/cmap.rs"
+test = false
+doc = false
+bench = false

@@ -1,0 +1,23 @@
+[package]
+name = "leafmark-wasm"
+description = "WebAssembly bindings for leafmark: PDF to Markdown and text in the browser and Node.js"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+publish = false
+
+[lib]
+name = "leafmark_wasm"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+leafmark = { path = "../leafmark", default-features = false, features = ["std"] }
+wasm-bindgen = "=0.2.129"
+js-sys = "0.3"
+
+[lints]
+workspace = true

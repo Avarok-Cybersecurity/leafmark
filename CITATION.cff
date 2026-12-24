@@ -1,0 +1,27 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it using these metadata."
+type: software
+title: "leafmark"
+abstract: >-
+  Pure-Rust PDF to Markdown and text extraction for LLM pipelines: a drop-in for pymupdf4llm
+  2.3's classic to_markdown and PyMuPDF 2.3's get_text, for Python, Rust and WebAssembly.
+  Pages are converted in parallel; the core is no_std plus alloc with no unsafe code.
+authors:
+  - family-names: "Braun"
+    given-names: "Thomas"
+version: "0.1.0"
+date-released: "2026-12-24"
+license: "MIT OR Apache-2.0"
+repository-code: "https://github.com/Avarok-Cybersecurity/leafmark"
+url: "https://leafmark.avarok.net"
+keywords:
+  - "pdf"
+  - "markdown"
+  - "text-extraction"
+  - "pymupdf4llm"
+  - "pymupdf"
+  - "llm"
+  - "rag"
+  - "rust"
+  - "python"
+  - "webassembly"

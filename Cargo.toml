@@ -1,0 +1,33 @@
+[workspace]
+resolver = "2"
+members = ["crates/leafmark", "crates/leafmark-py", "crates/leafmark-wasm"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.92"
+license = "MIT OR Apache-2.0"
+authors = ["Thomas Braun"]
+repository = "https://github.com/Avarok-Cybersecurity/leafmark"
+homepage = "https://leafmark.avarok.net"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+
+[profile.release]
+codegen-units = 1
+lto = "thin"
+
+# The wasm package (crates/leafmark-wasm/build.sh): smaller code, same behaviour.
+[profile.wasm-release]
+inherits = "release"
+opt-level = "s"
+lto = "fat"
+
+[profile.bench]
+codegen-units = 1
+lto = "thin"
