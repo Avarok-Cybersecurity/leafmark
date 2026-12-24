@@ -9,7 +9,7 @@
 Python package: leafmark (PyPI https://pypi.org/project/leafmark/), Python 3.9 or newer
 Rust crate: leafmark (crates.io https://crates.io/crates/leafmark), Rust 1.92 or newer, no_std + alloc core
 npm package: @avarok/leafmark (https://www.npmjs.com/package/@avarok/leafmark), wasm32-unknown-unknown
-Version: 0.1.0 (released 2026-12-24)
+Version: 0.1.1 (released 2026-12-24)
 License: MIT OR Apache-2.0
 Repository: https://github.com/Avarok-Cybersecurity/leafmark
 Website: https://leafmark.avarok.net

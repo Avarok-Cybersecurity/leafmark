@@ -24,7 +24,7 @@ The same `to_markdown(doc, pages=..., page_chunks=..., ...)` call, options, `pag
 
 ---
 
-**Status.** Version 0.1.0: Python wheels on [PyPI](https://pypi.org/project/leafmark/), the Rust crate on [crates.io](https://crates.io/crates/leafmark) and the WebAssembly package on [npm](https://www.npmjs.com/package/@avarok/leafmark).
+**Status.** Version 0.1.1: Python wheels on [PyPI](https://pypi.org/project/leafmark/), the Rust crate on [crates.io](https://crates.io/crates/leafmark) and the WebAssembly package on [npm](https://www.npmjs.com/package/@avarok/leafmark).
 
 **What it is.** leafmark reads PDF files and turns them into Markdown or structured text: headings from font sizes or the outline, bold, italic and monospace runs, lists, ruled tables as Markdown tables, multi-column reading order, links, and per-page chunks with metadata and table of contents. Its Python API is [pymupdf4llm](https://pypi.org/project/pymupdf4llm/)'s `to_markdown` and the text-extraction part of [PyMuPDF](https://pypi.org/project/PyMuPDF/) (`open`, `Document`, `Page.get_text`, metadata, outline, passwords), so existing code changes one import.
 

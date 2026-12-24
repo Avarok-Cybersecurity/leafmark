@@ -413,7 +413,7 @@ dependencies = [
 
 [[package]]
 name = "leafmark"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "aes",
  "hayro-syntax",
@@ -427,7 +427,7 @@ dependencies = [
 
 [[package]]
 name = "leafmark-py"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "leafmark",
  "pyo3",
@@ -436,7 +436,7 @@ dependencies = [
 
 [[package]]
 name = "leafmark-wasm"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "js-sys",
  "leafmark",
