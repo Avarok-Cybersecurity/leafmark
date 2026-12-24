@@ -96,7 +96,7 @@ fn main() -> Result<(), String> {
         .map_err(|e| format!("{}: {e}", a.file))?
         .into();
     let t0 = Instant::now();
-    let doc = Document::from_bytes(bytes).map_err(|e| e.to_string())?;
+    let doc = Document::from_bytes(bytes.clone()).map_err(|e| e.to_string())?;
     let open = t0.elapsed();
     match a.mode.as_str() {
         "meta" => {
@@ -122,7 +122,9 @@ fn main() -> Result<(), String> {
     if a.bench > 0 {
         let mut best = f64::MAX;
         for _ in 0..a.bench {
+            // Cold each round, like the reference's open-and-extract: open and font cache count.
             let t = Instant::now();
+            let doc = Document::from_bytes(bytes.clone()).map_err(|e| e.to_string())?;
             let run = |k: usize| render(&doc, pages[k], &a, &opts).len();
             let total: usize = if a.parallel {
                 #[cfg(feature = "parallel")]
@@ -143,7 +145,7 @@ fn main() -> Result<(), String> {
             best = best.min(t.elapsed().as_secs_f64());
         }
         eprintln!(
-            "{}: open {:.2} ms, {} pages, best {:.1} ms total, {:.3} ms/page ({})",
+            "{}: open {:.2} ms, {} pages, best {:.1} ms total incl. open, {:.3} ms/page ({})",
             a.file,
             open.as_secs_f64() * 1e3,
             pages.len(),
