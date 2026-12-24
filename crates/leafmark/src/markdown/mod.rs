@@ -15,6 +15,7 @@ mod frame;
 mod graphics;
 mod headers;
 mod inline;
+mod line_source;
 mod lines;
 mod normalize;
 mod option_kinds;

@@ -8,9 +8,11 @@
 use alloc::vec::Vec;
 use core::ops::Range;
 
-use super::frame::{fabs, Frame};
+use super::frame::fabs;
+pub use super::line_source::LineSource;
+use super::line_source::{inside, SrcSpan};
 use crate::geom::Rect;
-use crate::stext::model::{BlockKind, TextPage};
+use crate::stext::model::TextPage;
 
 /// A run of characters of one span; `span == SPACE` separates two runs (a soft space).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -55,95 +57,9 @@ pub struct PageLines {
     pub lines: Vec<OutLine>,
 }
 
-/// A visible, non-blank span of a horizontal line, in the displayed frame.
-#[derive(Debug, Clone, Copy)]
-struct SrcSpan {
-    span: u32,
-    bbox: Rect,
-}
-
-/// A horizontal MuPDF line with its visible spans.
-#[derive(Debug, Clone)]
-struct SrcLine {
-    spans: Range<u32>,
-    bbox: Rect,
-    block: u32,
-    line_no: u32,
-}
-
-/// The page's lines as the line joiner sees them, built once per page.
-#[derive(Debug, Clone, Default)]
-pub struct LineSource {
-    spans: Vec<SrcSpan>,
-    lines: Vec<SrcLine>,
-}
-
-/// Bottoms of two lines within this many points: one output line.
 pub const SAME_LINE_TOLERANCE: f32 = 3.0;
-/// A span belongs to a clip when at least this share of its area lies inside.
-const CLIP_SHARE: f32 = 0.51;
 /// Two touching spans of one font and flags merge when the gap is below this share of the size.
 const TOUCH_GAP: f32 = 0.1;
-
-impl LineSource {
-    /// Collect the horizontal lines' visible, non-blank spans.
-    pub fn new(page: &TextPage, frame: &Frame, keep: &[bool]) -> Self {
-        let mut src = Self::default();
-        for block in &page.blocks {
-            let BlockKind::Text(range) = &block.kind else {
-                continue;
-            };
-            for (n, li) in range.clone().enumerate() {
-                let line = &page.lines[li as usize];
-                if !frame.is_horizontal_ltr(line.wmode, line.dir) {
-                    continue;
-                }
-                let start = src.spans.len() as u32;
-                let mut bbox: Option<Rect> = None;
-                for si in line.spans.clone().filter(|&s| keep[s as usize]) {
-                    let s = &page.spans[si as usize];
-                    let chars = &page.chars[s.chars.start as usize..s.chars.end as usize];
-                    if chars.iter().all(|c| c.c.is_whitespace()) {
-                        continue;
-                    }
-                    let r = frame.rect(&s.bbox);
-                    bbox = Some(bbox.map_or(r, |b| b.union(&r)));
-                    src.spans.push(SrcSpan { span: si, bbox: r });
-                }
-                if let Some(bbox) = bbox {
-                    src.lines.push(SrcLine {
-                        spans: start..src.spans.len() as u32,
-                        bbox,
-                        block: block.number,
-                        line_no: n as u32,
-                    });
-                }
-            }
-        }
-        src
-    }
-
-    /// Boxes of the text blocks (unions of their horizontal lines), for the column finder.
-    pub fn block_boxes(&self) -> Vec<(u32, Rect)> {
-        let mut out: Vec<(u32, Rect)> = Vec::new();
-        for l in &self.lines {
-            match out.last_mut() {
-                Some((b, r)) if *b == l.block => *r = r.union(&l.bbox),
-                _ => out.push((l.block, l.bbox)),
-            }
-        }
-        out
-    }
-}
-
-fn inside(r: &Rect, clip: &Rect) -> bool {
-    let area = r.width() * r.height();
-    if area <= 0.0 {
-        return r.x0 >= clip.x0 && r.x1 <= clip.x1 && r.y0 >= clip.y0 && r.y1 <= clip.y1;
-    }
-    let i = r.intersect(clip);
-    !i.is_empty() && i.width() * i.height() >= CLIP_SHARE * area
-}
 
 struct Cand {
     spans: Range<usize>,
