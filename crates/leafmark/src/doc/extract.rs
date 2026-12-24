@@ -41,6 +41,9 @@ impl Document {
         let page_box = Rect::new(0.0, 0.0, geom.width, geom.height);
         let mut it = Interp::new(&self.fonts, *opts, geom.to_page, page_box);
         let raw = page.raw();
+        if !opts.has(crate::options::flags::TEXT_IGNORE_ACTUALTEXT) {
+            it.set_mcid_text(super::structure::mcid_actual_text(pdf, raw));
+        }
         let mut content = Vec::new();
         if let Some(s) = raw.get::<Stream<'_>>(b"Contents") {
             content = s.decoded().map(|c| c.into_owned()).unwrap_or_default();

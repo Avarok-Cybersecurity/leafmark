@@ -9,6 +9,7 @@ mod embedded;
 pub mod encoding;
 mod simple;
 pub mod std14;
+mod type3;
 pub mod uni;
 
 use alloc::boxed::Box;

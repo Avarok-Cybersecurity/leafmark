@@ -31,6 +31,7 @@ fn main() {
     let mut agl = String::new();
     glyph_list(&mut agl, "AGL", &data.join("agl/glyphlist.txt"));
     glyph_list(&mut agl, "ZAPF", &data.join("agl/zapfdingbats.txt"));
+    glyph_list(&mut agl, "SUPPLEMENT", &data.join("agl/supplement.txt"));
     fs::write(out.join("agl_table.rs"), agl).expect("write agl");
 
     let mut afm = String::new();
@@ -58,7 +59,8 @@ fn glyph_list(out: &mut String, ident: &str, path: &Path) {
             .collect();
         rows.push((name.to_string(), value));
     }
-    rows.sort();
+    // Stable by name: for names listed twice the first line wins, as in the list's own order.
+    rows.sort_by(|a, b| a.0.cmp(&b.0));
     rows.dedup_by(|a, b| a.0 == b.0);
     writeln!(out, "pub(super) static {ident}: &[(&str, &str)] = &[").unwrap();
     for (n, v) in rows {

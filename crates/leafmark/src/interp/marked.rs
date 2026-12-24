@@ -51,14 +51,22 @@ fn actual_text(d: &Dict<'_>) -> Option<String> {
 
 impl Interp<'_> {
     pub(super) fn begin_marked<'a>(&mut self, res: &Resources<'a>, ops: &[Operand<'_>]) {
-        let text = match ops {
-            [.., Operand::Dict(raw)] => Dict::from_bytes(raw).and_then(|d| actual_text(&d)),
-            [Operand::Name(_), Operand::Name(p)] => res
-                .properties
-                .get::<Dict<'_>>(Name::new_unescaped(p))
-                .and_then(|d| actual_text(&d)),
+        let props = match ops {
+            [.., Operand::Dict(raw)] => Dict::from_bytes(raw),
+            [Operand::Name(_), Operand::Name(p)] => {
+                res.properties.get::<Dict<'_>>(Name::new_unescaped(p))
+            }
             _ => None,
         };
+        let ignore = self.opts.has(crate::options::flags::TEXT_IGNORE_ACTUALTEXT);
+        let text = props.and_then(|d| {
+            actual_text(&d).or_else(|| {
+                let mcid = d
+                    .get::<i64>(b"MCID")
+                    .filter(|_| !self.in_form() && !ignore)?;
+                self.mcid_text.get(usize::try_from(mcid).ok()?)?.clone()
+            })
+        });
         let cap = text.map(|text| Capture {
             text,
             first: None,

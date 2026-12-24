@@ -52,6 +52,15 @@ def word_f1(ref, got):
     return 2 * p * r / (p + r) if p + r else 0.0
 
 
+def show_words(ref, got, n):
+    have = {(w[4], tuple(round(x) for x in w[:4])) for w in got}
+    miss = [w for w in ref if (w[4], tuple(round(x) for x in w[:4])) not in have][:n]
+    for w in miss:
+        near = [g for g in got if g[4] == w[4]]
+        best = max(near, key=lambda g: iou(w, g), default=None)
+        print(f"  word {w[4]!r} ref {[round(x, 2) for x in w[:4]]} ours {best and [round(x, 2) for x in best[:4]]}")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("pdfs", nargs="*")
@@ -72,8 +81,9 @@ def main():
             cs.append(Levenshtein.normalized_similarity(norm(rt), norm(texts[k])))
             raw.append(Levenshtein.normalized_similarity(rt, texts[k]))
             wf.append(word_f1(rw, words[k]))
-            if a.show and cs[-1] < 0.999:
-                print(f"--- {pdf} p{i} sim {cs[-1]:.4f}")
+            if a.show and (raw[-1] < 0.999 or wf[-1] < 0.99):
+                print(f"--- {pdf} p{i} sim {cs[-1]:.4f} raw {raw[-1]:.4f} words {wf[-1]:.4f}")
+                show_words(rw, words[k], a.show)
                 ops = Levenshtein.opcodes(rt, texts[k])
                 shown = 0
                 for tag, i1, i2, j1, j2 in ops:

@@ -77,7 +77,10 @@ pub(super) fn load(
     warnings: &mut Vec<String>,
 ) -> Font {
     let fd = dict.get::<Dict<'_>>(b"FontDescriptor");
-    let d = read_desc(dict, fd.as_ref(), base);
+    let mut d = read_desc(fd.as_ref(), base);
+    if is_type3 {
+        d.flags = 0;
+    }
     let font_matrix = if is_type3 {
         let mut m = [0.001, 0.0, 0.0, 0.001, 0.0, 0.0];
         if let Some(a) = dict.get::<Array<'_>>(b"FontMatrix") {
@@ -170,7 +173,7 @@ pub(super) fn load(
     }
     let _ = NONE;
     let (ascender, descender) = if is_type3 {
-        (0.9, -0.1)
+        super::type3::metrics(dict, &font_matrix)
     } else {
         metrics(&d, fd.as_ref())
     };

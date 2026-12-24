@@ -127,12 +127,23 @@ impl Interp<'_> {
         let (color, alpha, cflags) = self.paint_style(t.render);
         let emit = t.render != 7;
         let vertical = font.wmode == 1;
+        // Boxes span at least one em: shorter ascender-descender ranges are stretched.
+        let (asc, desc) = {
+            let h = font.ascender - font.descender;
+            if h < 1.0 && h > 0.0 {
+                (font.ascender / h, font.descender / h)
+            } else if h <= 0.0 {
+                (1.0, 0.0)
+            } else {
+                (font.ascender, font.descender)
+            }
+        };
         let mut x = 0.0f32;
         let mut y = 0.0f32;
         font.decode(bytes, |g| {
             if emit {
                 let o = m.apply(x, y + t.rise);
-                let span = (g.width, font.ascender, font.descender);
+                let span = (g.width, asc, desc);
                 self.emit_glyph(
                     &font,
                     g.uni,

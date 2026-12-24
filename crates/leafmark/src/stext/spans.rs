@@ -1,33 +1,40 @@
-//! Appending characters to spans (new span on any style change) and synthetic spaces.
+//! Appending characters to spans (a new span on any change of font, size, colour, alpha or
+//! character flags) and synthetic gap spaces, which take the style of the following glyph.
 
 use alloc::sync::Arc;
 
-use super::build::{dot, sub, Builder};
-use super::model::{char_flags as CF, Char, Span};
-use super::tune::SIZE_EPS;
-use crate::geom::{Point, Rect};
+use super::build::{dot, pen, sub, Builder};
+use super::model::{Char, Span};
+use super::tune::{LARGE_SPACE_FLAG, SIZE_EPS};
+use crate::geom::Rect;
 use crate::interp::RawChar;
 
 impl Builder<'_> {
-    pub(super) fn synthetic_space(&mut self, rc: &RawChar) {
+    /// Inserts a space between the previous character and `rc`; `large` gaps get their own span.
+    pub(super) fn synthetic_space(&mut self, rc: &RawChar, large: bool) {
         let p = self.prev.expect("space needs a previous char");
-        let start = Point {
-            x: p.origin.x + p.dir.x * p.adv,
-            y: p.origin.y + p.dir.y * p.adv,
-        };
+        let start = pen(&p);
         let gap = dot(sub(rc.origin, start), p.dir);
-        let mut sp = p;
+        let mut sp = *rc;
         sp.c = ' ';
         sp.origin = start;
         sp.adv = gap;
-        let (dx, dy) = (p.dir.x * gap, p.dir.y * gap);
+        let end_x = start.x + p.dir.x * gap;
+        let end_y = start.y + p.dir.y * gap;
+        // Vertical extent from the following glyph's box, shifted onto the space's origin.
+        let (oy, ox) = (rc.origin.y - start.y, rc.origin.x - start.x);
         sp.bbox = Rect::new(
-            (p.bbox.x0 + p.dir.x * p.adv).min(start.x + dx),
-            p.bbox.y0,
-            (start.x + dx).max(start.x),
-            p.bbox.y1.max(p.bbox.y1 + dy),
+            start.x.min(end_x).min(rc.bbox.x0 - ox),
+            (rc.bbox.y0 - oy).min(end_y),
+            start.x.max(end_x),
+            (rc.bbox.y1 - oy).max(end_y),
         );
-        sp.char_flags |= CF::SYNTHETIC as u16;
+        if p.dir.y == 0.0 {
+            sp.bbox.x0 = start.x.min(end_x);
+        }
+        if large {
+            sp.char_flags |= LARGE_SPACE_FLAG as u16;
+        }
         self.add_char(&sp, true);
     }
 
@@ -44,33 +51,21 @@ impl Builder<'_> {
         });
         let line = self.page.lines.last_mut().expect("open line");
         let font = &self.fonts[rc.font as usize];
-        let style =
-            rc.char_flags as u32 & !(CF::SYNTHETIC | CF::UNICODE_IS_CID | CF::UNICODE_IS_GID);
-        let same = line.spans.end > line.spans.start && {
-            let s = &self.page.spans[line.spans.end as usize - 1];
-            Arc::ptr_eq(&s.font, &font.name)
+        if line.spans.end > line.spans.start {
+            let s = &mut self.page.spans[line.spans.end as usize - 1];
+            if Arc::ptr_eq(&s.font, &font.name)
                 && (s.size - rc.size).abs() < SIZE_EPS
                 && s.color == rc.color
                 && s.alpha == rc.alpha
-                && (s.char_flags & !(CF::SYNTHETIC | CF::UNICODE_IS_CID | CF::UNICODE_IS_GID))
-                    == style
-        };
-        if same || synthetic {
-            if let Some(s) = self
-                .page
-                .spans
-                .get_mut(line.spans.end.wrapping_sub(1) as usize)
-                .filter(|_| line.spans.end > line.spans.start)
+                && s.char_flags == rc.char_flags as u32
             {
                 s.chars.end = ci + 1;
                 s.bbox = s.bbox.union(&rc.bbox);
-                s.char_flags |= rc.char_flags as u32 & (CF::UNICODE_IS_CID | CF::UNICODE_IS_GID);
                 return;
             }
         }
-        let sz = rc.size;
         self.page.spans.push(Span {
-            size: sz,
+            size: rc.size,
             flags: font.flags,
             char_flags: rc.char_flags as u32,
             bidi: 0,

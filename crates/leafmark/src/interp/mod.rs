@@ -79,6 +79,8 @@ pub struct Interp<'d> {
     pub(crate) buf: Vec<u8>,
     /// The page area (CropBox) in page space.
     pub(crate) page_box: Rect,
+    /// Structure-element replacement text per MCID of the page content.
+    pub(crate) mcid_text: Vec<Option<String>>,
 }
 
 /// Forms nested deeper than this are skipped.
@@ -101,7 +103,18 @@ impl<'d> Interp<'d> {
             form_stack: Vec::new(),
             buf: Vec::new(),
             page_box,
+            mcid_text: Vec::new(),
         }
+    }
+
+    /// Supplies the structure tree's replacement text for the page's MCIDs.
+    pub fn set_mcid_text(&mut self, t: Vec<Option<String>>) {
+        self.mcid_text = t;
+    }
+
+    /// Whether a form XObject is being run (its MCIDs belong to the form, not the page).
+    pub(crate) fn in_form(&self) -> bool {
+        !self.form_stack.is_empty()
     }
 
     /// The result.

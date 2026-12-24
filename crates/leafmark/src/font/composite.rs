@@ -88,7 +88,7 @@ pub(super) fn load(dict: &Dict<'_>, base: &str, warnings: &mut Vec<String>) -> F
         .and_then(|a| a.iter::<Dict<'_>>().next())
         .unwrap_or_default();
     let fd = cid_font.get::<Dict<'_>>(b"FontDescriptor");
-    let d = read_desc(&cid_font, fd.as_ref(), base);
+    let d = read_desc(fd.as_ref(), base);
     let cmap = encoding_cmap(dict, warnings);
     let mut pool = UniPool::default();
     let to_unicode = dict

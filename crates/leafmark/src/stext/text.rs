@@ -38,7 +38,9 @@ fn block_text(page: &TextPage, lines: &[Line], dehyphenate: bool, out: &mut Stri
             out.pop();
             continue;
         }
-        out.push('\n');
+        if !out.ends_with('\n') || out.len() == start {
+            out.push('\n');
+        }
     }
 }
 

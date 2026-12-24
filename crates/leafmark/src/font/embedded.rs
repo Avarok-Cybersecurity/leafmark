@@ -152,6 +152,44 @@ impl<'a> Program<'a> {
     }
 }
 
+/// FontInfo facts of a Type 1 program's cleartext part.
+#[derive(Debug, Clone, Default)]
+pub(super) struct Type1Info {
+    pub bold: bool,
+    pub fixed: bool,
+    pub italic: bool,
+}
+
+fn ps_value<'d>(head: &'d str, key: &str) -> Option<&'d str> {
+    let i = head.find(key)? + key.len();
+    let rest = head[i..].trim_start();
+    let rest = rest.strip_prefix('(').unwrap_or(rest);
+    let end = rest.find([')', ' ', '\n', '\r', '/']).unwrap_or(rest.len());
+    Some(&rest[..end])
+}
+
+impl Program<'_> {
+    /// `/Weight`, `/isFixedPitch`, `/ItalicAngle` from a Type 1 program's FontInfo.
+    pub fn type1_info(&self) -> Option<Type1Info> {
+        if self.kind != Kind::Type1 {
+            return None;
+        }
+        let head = &self.data[..self.data.len().min(4096)];
+        let head = core::str::from_utf8(head)
+            .unwrap_or_else(|e| core::str::from_utf8(&head[..e.valid_up_to()]).unwrap_or(""));
+        let weight = ps_value(head, "/Weight").unwrap_or("");
+        Some(Type1Info {
+            bold: ["Bold", "Black", "Heavy"]
+                .iter()
+                .any(|w| weight.contains(w)),
+            fixed: ps_value(head, "/isFixedPitch") == Some("true"),
+            italic: ps_value(head, "/ItalicAngle")
+                .and_then(|v| v.parse::<f32>().ok())
+                .is_some_and(|a| a != 0.0),
+        })
+    }
+}
+
 /// `dup <code> /<name> put` entries of a Type 1 program's cleartext `/Encoding`; `None` for
 /// `StandardEncoding`.
 fn type1_encoding(data: &[u8]) -> Option<Vec<(u8, String)>> {

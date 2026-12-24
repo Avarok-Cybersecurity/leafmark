@@ -7,6 +7,7 @@ mod links;
 mod md5;
 mod meta;
 mod page;
+mod structure;
 mod toc;
 mod trailer;
 

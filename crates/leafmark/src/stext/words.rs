@@ -22,6 +22,11 @@ pub struct WordTuple {
     pub word: u32,
 }
 
+/// Characters that end a word (measured: controls, space and NBSP; not the other Unicode spaces).
+fn is_word_break(c: char) -> bool {
+    c <= ' ' || c == '\u{a0}'
+}
+
 /// Splits lines into words at whitespace and at any char of `delimiters`.
 pub fn words(page: &TextPage, delimiters: &str, sort: bool) -> Vec<WordTuple> {
     let mut out = Vec::new();
@@ -51,7 +56,7 @@ pub fn words(page: &TextPage, delimiters: &str, sort: bool) -> Vec<WordTuple> {
                 };
             for s in &page.spans[l.spans.start as usize..l.spans.end as usize] {
                 for c in &page.chars[s.chars.start as usize..s.chars.end as usize] {
-                    if c.c.is_whitespace() || delimiters.contains(c.c) {
+                    if is_word_break(c.c) || delimiters.contains(c.c) {
                         flush(&mut word, &mut bbox, &mut out);
                         continue;
                     }
