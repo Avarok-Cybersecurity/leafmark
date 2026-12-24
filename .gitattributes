@@ -1,0 +1,2 @@
+# PDF fixtures are bytes: no line-ending conversion on any platform.
+*.pdf binary
