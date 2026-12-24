@@ -3,7 +3,7 @@
 
 use super::chars::{is_bullet, is_py_space};
 use super::headers::{HeaderSource, SpanRef};
-use super::lines::{Piece, SPACE};
+use super::lines::{Piece, JOIN, SPACE};
 use super::style::{markup, SpanStyle};
 use crate::stext::model::TextPage;
 
@@ -47,7 +47,16 @@ pub struct Classifier<'a> {
 impl Classifier<'_> {
     /// Classify a line.
     pub fn classify(&self, pieces: &[Piece]) -> LineKind {
-        let Some(first) = pieces.iter().find(|p| p.span != SPACE) else {
+        // Measured: the line's largest span decides its level (a 30 pt glyph joined to an
+        // 11 pt line makes it a header, whatever comes first).
+        let Some(first) = pieces.iter().filter(|p| p.span < JOIN).reduce(|a, b| {
+            let size = |p: &Piece| self.page.spans[p.span as usize].size;
+            if size(b) > size(a) {
+                b
+            } else {
+                a
+            }
+        }) else {
             return LineKind::Drop;
         };
         let span = SpanRef {
@@ -72,7 +81,7 @@ impl Classifier<'_> {
     fn all_mono(&self, pieces: &[Piece]) -> bool {
         pieces
             .iter()
-            .filter(|p| p.span != SPACE && !self.blank(p))
+            .filter(|p| p.span < JOIN && !self.blank(p))
             .all(|p| self.styles[p.span as usize].markup & markup::MONO != 0)
     }
 
@@ -87,7 +96,11 @@ impl Classifier<'_> {
     fn bullet(&self, pieces: &[Piece]) -> Option<LineKind> {
         let page = self.page;
         let mut it = pieces.iter().enumerate().flat_map(|(pi, p)| {
-            let n = if p.span == SPACE { 1 } else { p.end - p.start };
+            let n = match p.span {
+                SPACE => 1,
+                s if s >= JOIN => 0,
+                _ => p.end - p.start,
+            };
             (0..n).map(move |k| {
                 let c = if p.span == SPACE {
                     ' '

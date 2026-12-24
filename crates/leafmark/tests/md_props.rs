@@ -72,7 +72,7 @@ proptest! {
         let out = run(&pages, &Sequential);
         prop_assert!(!out.contains('\r'));
         prop_assert!(!out.contains('\t'));
-        prop_assert!(!out.starts_with('\n'));
+        prop_assert!(!out.starts_with('\n'), "{:?}", out);
         for line in out.lines() {
             prop_assert_eq!(line, line.trim_matches(' '));
         }

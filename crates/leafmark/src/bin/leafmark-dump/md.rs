@@ -28,7 +28,12 @@ fn options(pages: Option<&[usize]>) -> Options {
     o
 }
 
-fn produce<E: Executor>(doc: &Document, o: &Options, chunks: bool, exec: &E) -> Result<String, String> {
+fn produce<E: Executor>(
+    doc: &Document,
+    o: &Options,
+    chunks: bool,
+    exec: &E,
+) -> Result<String, String> {
     if !chunks {
         return convert::to_markdown(doc, o, exec).map_err(|e| e.to_string());
     }

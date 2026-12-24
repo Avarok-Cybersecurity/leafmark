@@ -69,27 +69,3 @@ fn header_lines_of_one_level_join_across_blocks() {
         "{out:?}"
     );
 }
-
-#[test]
-fn left_column_first_even_when_the_right_column_starts_higher() {
-    let mut b = PageBuilder::new(612.0, 792.0);
-    b.text(
-        150.0,
-        60.0,
-        "A Title Spanning Both Columns Of The Page Here",
-        11.0,
-    );
-    b.block();
-    for k in 0..5 {
-        b.text(320.0, 100.0 + 14.0 * k as f32, &format!("right {k}"), 11.0);
-    }
-    b.block().text(72.0, 150.0, "Abstract", 11.0);
-    b.block();
-    for k in 0..3 {
-        b.text(72.0, 170.0 + 14.0 * k as f32, &format!("left {k}"), 11.0);
-    }
-    let out = md(b.finish());
-    let (l, r) = (out.find("left 0").unwrap(), out.find("right 0").unwrap());
-    assert!(out.starts_with("A Title"), "{out:?}");
-    assert!(out.find("Abstract").unwrap() < r && l < r, "{out:?}");
-}

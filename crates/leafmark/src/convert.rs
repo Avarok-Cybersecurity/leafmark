@@ -49,13 +49,33 @@ struct Extracted {
     images: Vec<ImageInfo>,
 }
 
+/// Extraction per page on the executor. Without `std` the parser's document is not `Sync`,
+/// so pages are extracted one after another there.
+#[cfg(feature = "std")]
+fn map_doc_pages<T: Send, E: Executor>(
+    doc: &Document,
+    exec: &E,
+    f: impl Fn(usize) -> T + Sync + Send,
+) -> Vec<T> {
+    exec.map_pages(doc.page_count(), f)
+}
+
+#[cfg(not(feature = "std"))]
+fn map_doc_pages<T: Send, E: Executor>(
+    doc: &Document,
+    _exec: &E,
+    f: impl Fn(usize) -> T,
+) -> Vec<T> {
+    (0..doc.page_count()).map(f).collect()
+}
+
 fn extract_all<E: Executor>(doc: &Document, exec: &E) -> Result<Vec<Extracted>, ConvertError> {
     let opts = ExtractOptions {
         drawings: true,
         links: true,
         ..ExtractOptions::for_mode(Mode::Dict)
     };
-    let pages = exec.map_pages(doc.page_count(), |i| -> Result<Extracted, crate::Error> {
+    let pages = map_doc_pages(doc, exec, |i| -> Result<Extracted, crate::Error> {
         let rotation = i32::from(doc.page_geom(i)?.rotation);
         let content = doc.extract_page(i, &opts)?;
         let images = content

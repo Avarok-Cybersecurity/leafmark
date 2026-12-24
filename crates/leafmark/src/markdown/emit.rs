@@ -7,12 +7,12 @@ use alloc::vec::Vec;
 
 use super::blank_lines as bl;
 use super::classify::{Classifier, LineKind};
+use super::columns::{is_column_change, Item, ItemKind};
 use super::headers::prefix;
 use super::inline::{render_line, InlineCtx};
 use super::lines::{PageLines, Piece};
 use super::normalize::push_normalized;
 use super::options::TableOutput;
-use super::regions::{is_column_change, Item, ItemKind, Region};
 use crate::tables::{self, Table};
 
 /// What was emitted last.
@@ -34,10 +34,10 @@ pub struct Emitter<'a> {
     pub classify: Classifier<'a>,
     /// Output lines.
     pub lines: &'a PageLines,
+    /// Line ranges of the column boxes.
+    pub boxes: &'a [core::ops::Range<u32>],
     /// Tables of the page.
     pub tables: &'a [Table],
-    /// Reading-order items.
-    pub items: &'a [Item],
     /// `table_output`.
     pub table_output: TableOutput,
 }
@@ -81,7 +81,7 @@ impl Writer<'_> {
 
 impl Emitter<'_> {
     /// Emit the page into `out`; returns the emitted line indices in output order.
-    pub fn emit(&self, regions: &[Region], out: &mut String) -> Vec<u32> {
+    pub fn emit(&self, items: &[Item], out: &mut String) -> Vec<u32> {
         let mut w = Writer {
             out,
             scratch: String::new(),
@@ -96,19 +96,20 @@ impl Emitter<'_> {
             body_seen: false,
             emitted: Vec::new(),
         };
-        for (n, reg) in regions.iter().enumerate() {
-            if n > 0 {
-                let jump = is_column_change(&regions[n - 1].bbox, &reg.bbox);
+        for (n, it) in items.iter().enumerate() {
+            // A2.5: the page starts with content, also when the first boxes emitted nothing.
+            // A6.8: a table follows the previous item after one blank line, not a separator.
+            let table = matches!(it.kind, ItemKind::Table(_));
+            if n > 0 && !w.out.is_empty() && !table {
+                let jump = is_column_change(&items[n - 1].bbox, &it.bbox);
                 w.pad(bl::between_regions(jump).0);
                 w.out.push_str(bl::between_regions(jump).1);
             }
             w.prev_block = None;
             w.body_seen = false;
-            for &i in &reg.items {
-                match self.items[i].kind {
-                    ItemKind::Block(b) => self.block(&mut w, b),
-                    ItemKind::Table(t) => self.table(&mut w, &self.tables[t as usize]),
-                }
+            match it.kind {
+                ItemKind::Column(b) => self.column(&mut w, self.boxes[b as usize].clone()),
+                ItemKind::Table(t) => self.table(&mut w, &self.tables[t as usize]),
             }
             w.close_code();
             w.pad(bl::REGION_END);
@@ -135,10 +136,9 @@ impl Emitter<'_> {
         w.prev_bottom = t.grid.bbox.y1;
     }
 
-    fn block(&self, w: &mut Writer<'_>, b: u32) {
-        let block = &self.lines.blocks[b as usize];
-        let mut li = block.lines.start;
-        while li < block.lines.end {
+    fn column(&self, w: &mut Writer<'_>, lines: core::ops::Range<u32>) {
+        let mut li = lines.start;
+        while li < lines.end {
             let line = &self.lines.lines[li as usize];
             let pieces = &self.lines.pieces[line.pieces.start as usize..line.pieces.end as usize];
             let kind = self.classify.classify(pieces);
@@ -163,9 +163,9 @@ impl Emitter<'_> {
             }
             if !w.scratch.is_empty() {
                 let bottom = self.lines.lines[last_li as usize].bbox.y1;
-                self.write_line(w, kind, b, line.first);
+                self.write_line(w, kind, line.block, line.first);
                 w.prev_bottom = bottom;
-                w.prev_block = Some(b);
+                w.prev_block = Some(line.block);
                 w.emitted.extend(li..=last_li);
             }
             li = last_li + 1;

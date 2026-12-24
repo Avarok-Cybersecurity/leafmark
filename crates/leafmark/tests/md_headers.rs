@@ -59,7 +59,9 @@ fn a1_1_whole_document_is_scanned_even_for_a_page_subset() {
 }
 
 #[test]
-fn a1_5_first_span_decides_the_level() {
+/// Measured against the reference (spec 02 A1.5 said "first span"): the line's largest span
+/// decides, so `small `(11) + `BIG`(20) is a header too. A line of body-size spans is not.
+fn a1_5_largest_span_decides_the_level() {
     let mut b = PageBuilder::new(612.0, 792.0);
     b.line(72.0, 80.0, &[s("small ", 11.0), s("BIG", 20.0)]);
     b.block()
@@ -68,8 +70,9 @@ fn a1_5_first_span_decides_the_level() {
         .text(72.0, 200.0, FOX, 11.0)
         .text(72.0, 214.0, FOX, 11.0);
     let out = md(b.finish());
-    assert!(out.starts_with("small BIG\n"), "{out:?}");
-    assert!(out.contains("\n# BIG2 small2\n"), "{out:?}");
+    // Both lines are level 1, so they join (A1.7), as `mid BIG` + `BIG` did in the probe.
+    assert!(out.starts_with("# small BIG BIG2 small2\n"), "{out:?}");
+    assert!(!out.contains("# The"), "{out:?}");
 }
 
 #[test]

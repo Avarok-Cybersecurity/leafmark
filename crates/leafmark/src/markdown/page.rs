@@ -5,14 +5,14 @@ use alloc::vec::Vec;
 
 use super::chunks::{words, TableInfo, Word};
 use super::classify::Classifier;
+use super::columns::{column_boxes, reading_order, Item, ItemKind};
 use super::emit::Emitter;
 use super::frame::Frame;
 use super::graphics::{background_color, graphics_clusters, image_areas};
 use super::headers::HeaderSource;
 use super::inline::InlineCtx;
-use super::lines::build_lines;
+use super::lines::{box_lines, LineSource, PageLines, Scratch};
 use super::options::{Options, TableStrategy};
-use super::regions::{regions, Item, ItemKind};
 use super::style::{decoration_rules, span_styles};
 use super::visibility::{alpha_visible, dedupe_fake_bold, keep_mask, VisibilityRules};
 use crate::geom::Rect;
@@ -122,24 +122,29 @@ pub fn render_page(
     let fake_bold = dedupe_fake_bold(page, &mut keep);
     let hrules = decoration_rules(drawings.iter().copied());
     let styles = span_styles(page, &fake_bold, &hrules, p.links);
-    let lines = build_lines(page, &frame, &keep);
-
-    let mut items: Vec<Item> = lines
-        .blocks
+    let src = LineSource::new(page, &frame, &keep);
+    let block_boxes: Vec<Rect> = src.block_boxes().into_iter().map(|(_, r)| r).collect();
+    let table_boxes: Vec<Rect> = tables.iter().map(|t| frame.rect(&t.grid.bbox)).collect();
+    let boxes = column_boxes(&block_boxes, &table_boxes);
+    let mut lines = PageLines::default();
+    let mut scratch = Scratch::default();
+    let box_ranges: Vec<_> = boxes
+        .iter()
+        .map(|b| box_lines(page, &src, b, &mut lines, &mut scratch))
+        .collect();
+    let mut items: Vec<Item> = boxes
         .iter()
         .enumerate()
         .map(|(i, b)| Item {
-            bbox: b.bbox,
-            unit: lines.lines[b.lines.start as usize].bbox.height(),
-            kind: ItemKind::Block(i as u32),
+            bbox: *b,
+            kind: ItemKind::Column(i as u32),
         })
         .collect();
     items.extend(tables.iter().enumerate().map(|(i, t)| Item {
         bbox: frame.rect(&t.grid.bbox),
-        unit: t.grid.ys[1] - t.grid.ys[0],
         kind: ItemKind::Table(i as u32),
     }));
-    let regs = regions(&items);
+    reading_order(&mut items);
     let inline = InlineCtx {
         page,
         styles: &styles,
@@ -157,17 +162,19 @@ pub fn render_page(
         inline,
         classify,
         lines: &lines,
+        boxes: &box_ranges,
         tables: &tables,
-        items: &items,
         table_output: o.table_output,
     };
     let mut text = String::with_capacity(page.chars.len() + page.lines.len() * 4);
-    let emitted = emitter.emit(&regs, &mut text);
+    let emitted = emitter.emit(&items, &mut text);
 
-    let table_boxes: Vec<Rect> = tables.iter().map(|t| t.grid.bbox).collect();
     let skip = |i: usize| {
         let d = &all[i];
-        in_bg(d) || table_boxes.iter().any(|t| !d.bbox.intersect(t).is_empty())
+        in_bg(d)
+            || tables
+                .iter()
+                .any(|t| !d.bbox.intersect(&t.grid.bbox).is_empty())
     };
     PageOutput {
         text,

@@ -8,6 +8,7 @@ mod blank_lines;
 pub(crate) mod chars;
 mod chunks;
 mod classify;
+mod columns;
 mod emit;
 mod error;
 mod frame;
@@ -21,7 +22,6 @@ mod options;
 mod page;
 mod pages;
 mod presentation;
-mod regions;
 mod style;
 mod visibility;
 
