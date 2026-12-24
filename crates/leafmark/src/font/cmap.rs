@@ -215,8 +215,12 @@ impl EncodingCMap {
         }
     }
 
-    /// Splits the next code from `bytes`: (code, bytes used). Falls back to one byte.
+    /// Splits the next code from `bytes`: (code, bytes used). Falls back to one byte; empty
+    /// input uses nothing.
     pub fn next_code(&self, bytes: &[u8]) -> (u32, usize) {
+        if bytes.is_empty() {
+            return (0, 0);
+        }
         for n in 1..=4usize {
             if n > bytes.len() {
                 break;
