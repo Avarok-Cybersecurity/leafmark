@@ -157,3 +157,33 @@ pub struct TextPage {
     /// Every block, in content-stream order.
     pub blocks: Vec<Block>,
 }
+
+impl TextPage {
+    /// The spans `dict` reports for `l`: none when the line's box is empty (the line is left
+    /// out), else all but trailing spans whose box is empty (measured).
+    pub fn dict_spans(&self, l: &Line) -> Option<&[Span]> {
+        if l.bbox.is_empty() {
+            return None;
+        }
+        let spans = &self.spans[l.spans.start as usize..l.spans.end as usize];
+        let keep = spans
+            .iter()
+            .rposition(|s| !s.bbox.is_empty())
+            .map_or(0, |i| i + 1);
+        Some(&spans[..keep])
+    }
+
+    /// The box `dict` reports for a block: [`Rect::EMPTY`] when it has no reported lines.
+    pub fn dict_block_bbox(&self, b: &Block) -> Rect {
+        match &b.kind {
+            BlockKind::Text(r)
+                if self.lines[r.start as usize..r.end as usize]
+                    .iter()
+                    .all(|l| l.bbox.is_empty()) =>
+            {
+                Rect::EMPTY
+            }
+            _ => b.bbox,
+        }
+    }
+}

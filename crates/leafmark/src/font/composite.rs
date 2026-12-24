@@ -59,7 +59,7 @@ fn widths(cid_font: &Dict<'_>) -> Vec<(u32, u32, f32)> {
             Some(Object::Array(a)) => {
                 for (k, v) in a.iter::<f32>().enumerate() {
                     let c = first + k as u32;
-                    out.push((c, c, v / 1000.0));
+                    out.push((c, c, super::rounded_units(v)));
                 }
                 i += 2;
             }
@@ -72,7 +72,7 @@ fn widths(cid_font: &Dict<'_>) -> Vec<(u32, u32, f32)> {
                     .get(i + 2)
                     .and_then(|x| x.clone().into_f32())
                     .unwrap_or(0.0);
-                out.push((first, last.max(first), v / 1000.0));
+                out.push((first, last.max(first), super::rounded_units(v)));
                 i += 3;
             }
             None => break,
@@ -129,7 +129,7 @@ pub(super) fn load(dict: &Dict<'_>, base: &str, warnings: &mut Vec<String>) -> F
             }
         }
     }
-    let dw = cid_font.get::<f32>(b"DW").unwrap_or(1000.0) / 1000.0;
+    let dw = super::rounded_units(cid_font.get::<f32>(b"DW").unwrap_or(1000.0));
     let (ascender, descender) = metrics(&d, fd.as_ref());
     let wmode = cmap.wmode;
     let _ = cid_font.get::<Name<'_>>(b"Subtype");

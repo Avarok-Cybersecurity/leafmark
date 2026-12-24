@@ -10,6 +10,7 @@ extern crate std;
 
 #[cfg(feature = "std")]
 pub mod api;
+pub mod cache;
 pub mod content;
 #[cfg(feature = "std")]
 pub mod convert;

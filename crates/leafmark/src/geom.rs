@@ -24,6 +24,9 @@ pub struct Rect {
 }
 
 impl Rect {
+    /// The reference's empty rectangle: what `dict` reports for a block with no reported lines.
+    pub const EMPTY: Rect = Rect::new(2147483520.0, 2147483520.0, -2147483648.0, -2147483648.0);
+
     /// A rectangle from its four edges.
     pub const fn new(x0: f32, y0: f32, x1: f32, y1: f32) -> Self {
         Self { x0, y0, x1, y1 }
@@ -54,10 +57,12 @@ impl Rect {
         )
     }
 
-    /// Like [`Rect::union`], but an empty rectangle (zero width or height) adds nothing; text
-    /// boxes accumulate this way, so zero-width marks do not stretch their line.
+    /// Like [`Rect::union`], but a point (zero width and zero height) adds nothing, nor grows
+    /// from nothing. Text boxes accumulate this way: a zero-width mark still adds its height
+    /// (measured).
     pub fn include(&self, o: &Rect) -> Rect {
-        match (self.is_empty(), o.is_empty()) {
+        let point = |r: &Rect| r.x1 <= r.x0 && r.y1 <= r.y0;
+        match (point(self), point(o)) {
             (_, true) => *self,
             (true, false) => *o,
             (false, false) => self.union(o),

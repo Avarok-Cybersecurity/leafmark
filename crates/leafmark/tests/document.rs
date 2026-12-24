@@ -157,3 +157,22 @@ fn parallel_output_is_identical() {
         .map_pages(d.page_count(), |i| d.extract_page(i, &opts).expect("page"));
     assert_eq!(seq, par);
 }
+
+#[test]
+fn extract_pages_keeps_the_requested_order_and_reports_each_failure_in_place() {
+    let d = support::open(many_pages(10));
+    let opts = ExtractOptions::for_mode(Mode::Words);
+    let want = [7usize, 2, 99, 2];
+    for got in [
+        d.extract_pages(&want, &opts, &Sequential),
+        d.extract_pages(&want, &opts, &leafmark::exec::Rayon),
+    ] {
+        assert_eq!(got.len(), want.len());
+        for (r, &i) in got.iter().zip(&want) {
+            match d.extract_page(i, &opts) {
+                Ok(p) => assert_eq!(r.as_ref().expect("page"), &p),
+                Err(_) => assert!(matches!(r, Err(Error::PageOutOfRange { index: 99, .. }))),
+            }
+        }
+    }
+}

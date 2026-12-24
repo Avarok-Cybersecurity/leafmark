@@ -29,8 +29,15 @@ pub(super) fn line_text(page: &TextPage, l: &Line, out: &mut String) {
     }
 }
 
-/// Appends one block's lines; with `dehyphenate`, a trailing `-` joins the next line.
-fn block_text(page: &TextPage, lines: &[Line], dehyphenate: bool, out: &mut String) {
+/// Appends one block's lines; with `dehyphenate`, a trailing `-` joins the next line. Without
+/// `empty_lines_end`, a line whose box is empty gets no newline (`blocks`, measured).
+fn block_text(
+    page: &TextPage,
+    lines: &[Line],
+    dehyphenate: bool,
+    empty_lines_end: bool,
+    out: &mut String,
+) {
     for l in lines {
         let start = out.len();
         line_text(page, l, out);
@@ -39,7 +46,8 @@ fn block_text(page: &TextPage, lines: &[Line], dehyphenate: bool, out: &mut Stri
             continue;
         }
         // A line already ending in a newline (or a NUL) gets no second one (measured).
-        if !(out.len() > start && out.ends_with(['\n', '\0'])) {
+        let ended = out.len() > start && out.ends_with(['\n', '\0']);
+        if !ended && (empty_lines_end || !l.bbox.is_empty()) {
             out.push('\n');
         }
     }
@@ -57,6 +65,7 @@ pub fn text(page: &TextPage, dehyphenate: bool, sort: bool) -> String {
                 page,
                 &page.lines[r.start as usize..r.end as usize],
                 dehyphenate,
+                true,
                 &mut out,
             );
         }
@@ -77,6 +86,7 @@ pub fn blocks(page: &TextPage, dehyphenate: bool, sort: bool) -> Vec<BlockTuple>
                         page,
                         &page.lines[r.start as usize..r.end as usize],
                         dehyphenate,
+                        false,
                         &mut text,
                     );
                     0

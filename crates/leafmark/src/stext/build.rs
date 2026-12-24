@@ -121,11 +121,12 @@ impl<'p> Builder<'p> {
         }
         if is_combining(rc.c) {
             if let Some(p) = &self.prev {
-                // Marks join the previous character wherever they are drawn (measured): placed
-                // at its pen position, zero width, with its vertical extent.
+                // Marks join the previous character wherever they are drawn (measured): moved to
+                // its pen position, zero width, keeping their own font's vertical extent.
                 let at = pen(p);
+                let dy = at.y - rc.origin.y;
                 rc.origin = at;
-                rc.bbox = Rect::new(at.x, p.bbox.y0, at.x, p.bbox.y1);
+                rc.bbox = Rect::new(at.x, rc.bbox.y0 + dy, at.x, rc.bbox.y1 + dy);
                 rc.dir = p.dir;
                 rc.adv = 0.0;
                 self.add_char(&rc, false);

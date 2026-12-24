@@ -1,6 +1,7 @@
 //! Structured text: the page model, grouping, and the `get_text` outputs.
 
 mod build;
+pub mod json;
 pub mod model;
 mod spans;
 mod superscript;

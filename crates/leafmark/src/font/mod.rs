@@ -1,7 +1,6 @@
 //! Fonts: building per-code Unicode and width tables once per font (ISO 32000-1 §9.5–§9.10).
 
 pub mod agl;
-mod cache;
 pub mod cmap;
 mod composite;
 mod desc;
@@ -15,7 +14,8 @@ pub mod uni;
 use alloc::boxed::Box;
 use alloc::sync::Arc;
 
-pub use cache::FontCache;
+/// Fonts keyed by (object number, generation).
+pub type FontCache = crate::cache::Cache<(u32, i32), Font>;
 use cmap::{EncodingCMap, ToUnicode};
 use uni::{Uni, UniPool};
 
@@ -151,3 +151,14 @@ pub fn strip_subset(name: &str) -> &str {
 }
 
 pub use desc::load_font;
+
+/// A width in 1/1000 em, kept whole as the reference keeps it: rounded half up (`/Widths`,
+/// `/W`, `/DW`; measured).
+pub(crate) fn rounded_units(w: f32) -> f32 {
+    libm::floorf(w + 0.5) / 1000.0
+}
+
+/// A width in 1/1000 em, truncated (`/MissingWidth` and Type 3 widths; measured).
+pub(crate) fn truncated_units(w: f32) -> f32 {
+    libm::truncf(w) / 1000.0
+}

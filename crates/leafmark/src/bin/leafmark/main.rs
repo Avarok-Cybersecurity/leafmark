@@ -1,9 +1,6 @@
 //! `leafmark`: PDF → Markdown on the command line. See `args::USAGE`.
 
 mod args;
-#[path = "../leafmark-dump/json.rs"]
-#[allow(dead_code)] // shared with leafmark-dump; this binary uses only `esc`
-mod json;
 
 use std::fmt::Write as _;
 use std::io::Write as _;
@@ -14,6 +11,7 @@ use leafmark::convert::{self, ConvertError};
 use leafmark::exec::{Executor, Sequential};
 use leafmark::markdown::{Options, PageChunk, PageSelection};
 use leafmark::pool::Pool;
+use leafmark::stext::json;
 use leafmark::Document;
 
 use args::{Command, Convert};
@@ -55,7 +53,7 @@ fn chunk_json(c: &PageChunk, out: &mut String) {
     .expect("String");
     for (i, t) in c.toc_items.iter().enumerate() {
         write!(out, "{}[{},", if i > 0 { "," } else { "" }, t.level).expect("String");
-        json::esc(&t.title, out);
+        json::write_str(&t.title, out);
         write!(out, ",{}]", t.page).expect("String");
     }
     out.push_str("],\"tables\":[");
@@ -81,7 +79,7 @@ fn chunk_json(c: &PageChunk, out: &mut String) {
         nums(&[r.x0, r.y0, r.x1, r.y1], out);
     }
     out.push_str("],\"text\":");
-    json::esc(&c.text, out);
+    json::write_str(&c.text, out);
     out.push_str(",\"words\":[]}");
 }
 

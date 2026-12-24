@@ -88,10 +88,10 @@ pub(super) fn read_desc<'a>(fd: Option<&Dict<'a>>, base: &str) -> Desc<'a> {
         flags: style_flags(base, fd, program.as_ref()),
         program,
         std14: std,
-        missing_width: fd
-            .and_then(|d| d.get::<f32>(b"MissingWidth"))
-            .unwrap_or(0.0)
-            / 1000.0,
+        missing_width: super::truncated_units(
+            fd.and_then(|d| d.get::<f32>(b"MissingWidth"))
+                .unwrap_or(0.0),
+        ),
         symbolic: fd_flags & SYMBOLIC != 0,
     }
 }
@@ -135,7 +135,7 @@ pub(super) fn metrics(d: &Desc<'_>, fd: Option<&Dict<'_>>) -> (f32, f32) {
 
 /// Loads a font dictionary. `id` names unnamed Type 3 fonts. Problems found are counted in
 /// `warnings`; a font always results (viewers draw something for broken fonts too).
-pub fn load_font(dict: &Dict<'_>, id: Option<(i32, i32)>, warnings: &mut Vec<String>) -> Font {
+pub fn load_font(dict: &Dict<'_>, id: Option<(u32, i32)>, warnings: &mut Vec<String>) -> Font {
     let subtype = name_str(dict, b"Subtype").unwrap_or_default();
     let base = name_str(dict, b"BaseFont").unwrap_or_default();
     if subtype == "Type0" {

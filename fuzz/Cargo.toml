@@ -28,3 +28,10 @@ path = "fuzz_targets/content_lexer.rs"
 test = false
 doc = false
 bench = false
+
+[[bin]]
+name = "cmap"
+path = "fuzz_targets/cmap.rs"
+test = false
+doc = false
+bench = false

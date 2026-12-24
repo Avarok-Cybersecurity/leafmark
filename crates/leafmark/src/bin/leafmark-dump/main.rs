@@ -1,15 +1,13 @@
 //! `leafmark-dump`: prints `text`/`words`/`blocks`/`dict` for a PDF, or times extraction.
 //!
-//! Usage: `leafmark-dump FILE [--mode text|words|blocks|dict|meta|toc] [--pages 0,1]
+//! Usage: `leafmark-dump FILE [--mode text|words|blocks|dict|rawdict|meta|toc] [--pages 0,1]
 //! [--flags N] [--bench N] [--threads 1|all]`
-
-mod json;
 
 use std::sync::Arc;
 use std::time::Instant;
 
 use leafmark::exec::{Executor, Sequential};
-use leafmark::stext;
+use leafmark::stext::{self, json};
 use leafmark::{Document, ExtractOptions, Mode};
 
 struct Args {
@@ -61,6 +59,7 @@ fn mode_of(m: &str) -> Mode {
         "words" => Mode::Words,
         "blocks" => Mode::Blocks,
         "dict" => Mode::Dict,
+        "rawdict" => Mode::RawDict,
         _ => Mode::Text,
     }
 }
@@ -75,10 +74,11 @@ fn render(doc: &Document, i: usize, a: &Args, opts: &ExtractOptions) -> String {
     }
     let mut out = String::new();
     match a.mode.as_str() {
-        "words" => json::words(&stext::words(&page.text, "", false), &mut out),
-        "blocks" => json::blocks(&stext::blocks(&page.text, false, false), &mut out),
-        "dict" => json::dict(&page.text, &mut out),
-        "textlist" => json::esc(&stext::text(&page.text, false, false), &mut out),
+        "words" => json::write_words(&stext::words(&page.text, "", false), &mut out),
+        "blocks" => json::write_blocks(&stext::blocks(&page.text, false, false), &mut out),
+        "dict" => json::write_dict(&page.text, false, &mut out),
+        "rawdict" => json::write_dict(&page.text, true, &mut out),
+        "textlist" => json::write_str(&stext::text(&page.text, false, false), &mut out),
         _ => {
             out = stext::text(
                 &page.text,

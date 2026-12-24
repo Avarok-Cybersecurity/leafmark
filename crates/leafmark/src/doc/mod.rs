@@ -7,6 +7,7 @@ mod links;
 mod md5;
 mod meta;
 mod page;
+mod rev6;
 mod structure;
 mod toc;
 mod trailer;
@@ -24,6 +25,7 @@ pub use toc::{TocDest, TocEntry};
 
 use crate::error::Error;
 use crate::font::FontCache;
+use structure::ParentCache;
 
 struct Bytes(Arc<[u8]>);
 
@@ -38,6 +40,8 @@ pub struct Document {
     data: Arc<[u8]>,
     pdf: Option<Pdf>,
     fonts: FontCache,
+    /// Parsed `/ParentTree` nodes, filled as pages look keys up.
+    parent_tree: ParentCache,
     encryption: Option<EncryptionInfo>,
     /// Result of the last successful authentication (1 = none needed).
     auth: i32,
@@ -99,6 +103,7 @@ impl Document {
             data,
             pdf,
             fonts: FontCache::default(),
+            parent_tree: ParentCache::default(),
             encryption,
             auth,
             version,
@@ -120,16 +125,38 @@ impl Document {
         let Some(enc) = self.encryption.clone() else {
             return 1;
         };
-        let user = open_pdf(&self.data, password).ok();
-        let owner = crypt::owner_to_user(&self.data, &enc, password)
-            .and_then(|u| open_pdf(&self.data, &u).ok());
-        let code = match (&user, &owner) {
-            (Some(_), Some(_)) if enc.revision <= 4 => 6,
-            (Some(_), _) => 2,
-            (None, Some(_)) => 4,
-            (None, None) => return 0,
+        let (pdf, code) = if enc.revision >= 5 {
+            let (user, owner) = rev6::check(enc.revision, enc.owner(), enc.user(), password);
+            let code = 2 * i32::from(user) + 4 * i32::from(owner);
+            let pdf = if code == 0 {
+                None
+            } else {
+                open_pdf(&self.data, password).ok()
+            };
+            (pdf, code)
+        } else {
+            // The syntax layer opens with either password, so the owner password is recognised
+            // by the user password it decrypts to (Algorithm 7), which also says whether it is
+            // the user password too.
+            let derived = crypt::owner_to_user(&self.data, &enc, password);
+            let owner = derived
+                .as_deref()
+                .and_then(|u| open_pdf(&self.data, u).ok());
+            match owner {
+                Some(pdf) => (
+                    Some(pdf),
+                    4 + 2 * i32::from(derived.as_deref() == Some(password)),
+                ),
+                None => {
+                    let user = open_pdf(&self.data, password).ok();
+                    let code = 2 * i32::from(user.is_some());
+                    (user, code)
+                }
+            }
         };
-        self.pdf = user.or(owner);
+        let Some(pdf) = pdf else { return 0 };
+        self.pdf = Some(pdf);
+        self.parent_tree = ParentCache::default();
         self.auth = code;
         code
     }

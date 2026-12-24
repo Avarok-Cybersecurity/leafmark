@@ -93,7 +93,7 @@ impl Document {
                 } else {
                     1
                 },
-                xref: item.obj_id().map_or(0, |o| o.obj_number.max(0) as u32),
+                xref: item.obj_id().map_or(0, |o| o.obj_number),
                 page: d.map_or(-1, |d| d.page as i32),
                 to: d.and_then(|d| Some((d.left.unwrap_or(0.0), d.top?))),
                 zoom: d.map_or(0.0, |d| d.zoom),
