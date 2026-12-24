@@ -2,6 +2,7 @@
 //! and emits positioned characters, image placements and drawings.
 
 mod emit;
+mod gray;
 mod marked;
 mod ops;
 mod path;

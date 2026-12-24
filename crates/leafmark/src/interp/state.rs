@@ -78,7 +78,7 @@ fn byte(v: f32) -> u32 {
 /// sRGB `0xRRGGBB` from components read in `cs`.
 pub fn to_rgb(cs: ColorSpace, c: &[f32]) -> u32 {
     let (r, g, b) = match (cs, c) {
-        (ColorSpace::Gray, [v, ..]) => (*v, *v, *v),
+        (ColorSpace::Gray, [v, ..]) => return super::gray::gray_to_rgb(*v),
         (ColorSpace::Rgb, [r, g, b, ..]) => (*r, *g, *b),
         (ColorSpace::Cmyk, [c, m, y, k, ..]) => (
             (1.0 - c) * (1.0 - k),
@@ -117,6 +117,7 @@ mod tests {
     fn colours() {
         assert_eq!(to_rgb(ColorSpace::Rgb, &[1.0, 0.5, 0.0]), 0xff8000);
         assert_eq!(to_rgb(ColorSpace::Gray, &[1.0]), 0xffffff);
+        assert_eq!(to_rgb(ColorSpace::Gray, &[0.5]), 0x7f807f);
         assert_eq!(to_rgb(ColorSpace::Cmyk, &[0.0, 0.0, 0.0, 1.0]), 0);
         assert_eq!(device_space(b"DeviceCMYK"), Some(ColorSpace::Cmyk));
     }
