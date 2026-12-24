@@ -79,12 +79,20 @@ fn a1_5_largest_run_decides_the_level() {
 /// title: `BY`(13.8) + ` J`(17.2) + `OINTLY`(13.8) is a `###` line).
 #[test]
 fn a1_5_a_run_counts_with_its_first_span_size() {
-    let small_caps = |j_font: &'static str| {
+    let small_caps = |j_bold: bool| {
         let mut b = PageBuilder::new(612.0, 792.0);
         b.line(
             72.0,
             80.0,
-            &[s("BY", 14.0), s("J", 20.0).font(j_font), s("OINTLY", 14.0)],
+            &[
+                s("BY", 14.0),
+                if j_bold {
+                    s("J", 20.0).bold()
+                } else {
+                    s("J", 20.0).font("CMR17")
+                },
+                s("OINTLY", 14.0),
+            ],
         );
         b.block().text(72.0, 140.0, "Big", 20.0);
         b.block()
@@ -92,9 +100,10 @@ fn a1_5_a_run_counts_with_its_first_span_size() {
             .text(72.0, 214.0, FOX, 11.0);
         md(b.finish())
     };
-    assert!(small_caps("Helvetica").starts_with("## BYJOINTLY\n"));
-    // Negative control: in another font the 20 pt `J` is a run of its own and decides.
-    let out = small_caps("Times");
+    // Fonts may differ inside a run; equal flags is what joins touching spans.
+    assert!(small_caps(false).starts_with("## BYJOINTLY\n"));
+    // Negative control: with other flags the 20 pt `J` is a run of its own and decides.
+    let out = small_caps(true);
     assert!(out.starts_with("# BY"), "{out:?}");
 }
 

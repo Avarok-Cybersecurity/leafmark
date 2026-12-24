@@ -28,6 +28,12 @@ pub fn push_output_char(out: &mut String, c: char, unmapped: bool, use_glyphs: b
     }
 }
 
+/// The reference's "white" characters (a span of only these takes no part in column boxes and
+/// lines): C0 controls and space, NBSP, U+2000–U+200A, U+202F, U+205F, U+3000.
+pub fn is_white(c: char) -> bool {
+    matches!(c, '\0'..=' ' | '\u{a0}' | '\u{2000}'..='\u{200a}' | '\u{202f}' | '\u{205f}' | '\u{3000}')
+}
+
 /// A4.1: the characters that make a list bullet when followed by a space.
 pub fn is_bullet(c: char) -> bool {
     matches!(

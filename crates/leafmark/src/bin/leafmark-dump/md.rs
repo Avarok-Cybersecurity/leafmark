@@ -58,6 +58,26 @@ fn run_once(r: &MdRun<'_>, o: &Options) -> Result<String, String> {
     produce(&doc, o, r.chunks, &Sequential)
 }
 
+/// `--mode columns`: the column boxes of each selected page as JSON.
+pub fn columns(r: &MdRun<'_>) -> Result<(), String> {
+    let doc = Document::from_bytes(r.bytes.clone()).map_err(|e| e.to_string())?;
+    let all: Vec<usize> = (0..doc.page_count()).collect();
+    let mut out = String::from("[");
+    for (k, &i) in r.pages.unwrap_or(&all).iter().enumerate() {
+        let boxes =
+            convert::column_boxes(&doc, i, &Options::default()).map_err(|e| e.to_string())?;
+        out.push_str(if k > 0 { ",\n[" } else { "[" });
+        let rects: Vec<String> = boxes
+            .iter()
+            .map(|b| format!("[{},{},{},{}]", b.x0, b.y0, b.x1, b.y1))
+            .collect();
+        out.push_str(&rects.join(","));
+        out.push(']');
+    }
+    println!("{out}]");
+    Ok(())
+}
+
 /// Print the output, or with `bench > 0` the best cold wall time (open included) to stderr.
 pub fn run(r: &MdRun<'_>) -> Result<(), String> {
     let o = options(r.pages);

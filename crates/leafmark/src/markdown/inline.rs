@@ -5,7 +5,7 @@
 use alloc::string::String;
 
 use super::chars::push_output_char;
-use super::lines::{Piece, BREAK, JOIN, SPACE};
+use super::lines::{Piece, JOIN, SPACE};
 use super::style::{markup, SpanStyle, NO_LINK};
 use crate::stext::model::TextPage;
 use crate::vector::Link;
@@ -71,8 +71,8 @@ fn close(ctx: &InlineCtx<'_>, m: u8, link: u32, out: &mut String) {
 
 /// Append the line to `out`. `plain` drops all markup (code blocks, A5.1).
 /// `tmp` is a reusable buffer. Each run (the pieces between two markers) carries the markup of
-/// its first piece; a [`SPACE`] marker becomes one space unless whitespace is already there, a
-/// [`BREAK`] marker the same but only when the markup changes (A3.9), a [`JOIN`] nothing.
+/// its first piece; a [`SPACE`] marker becomes one space unless whitespace is already there
+/// (A3.9, measured: also between runs of equal markup), a [`JOIN`] marker nothing.
 pub fn render_line(
     ctx: &InlineCtx<'_>,
     pieces: &[Piece],
@@ -82,13 +82,10 @@ pub fn render_line(
 ) {
     let mut i = 0;
     let mut gap = false;
-    let mut brk = false;
-    let mut prev_key: Option<(u8, u32)> = None;
     let mut prev_ends_ws = true;
     while i < pieces.len() {
         if pieces[i].span >= JOIN {
             gap |= pieces[i].span == SPACE;
-            brk |= pieces[i].span == BREAK;
             i += 1;
             continue;
         }
@@ -97,25 +94,14 @@ pub fn render_line(
         } else {
             key(ctx, &pieces[i])
         };
-        // A run continues over touching spans with the same markup (`_fT_` from two fonts).
         let mut j = i + 1;
-        loop {
-            while j < pieces.len() && pieces[j].span < JOIN {
-                j += 1;
-            }
-            let continues = j + 1 < pieces.len()
-                && pieces[j].span == BREAK
-                && pieces[j + 1].span < JOIN
-                && (plain || key(ctx, &pieces[j + 1]) == k);
-            if !continues {
-                break;
-            }
-            j += 2;
+        while j < pieces.len() && pieces[j].span < JOIN {
+            j += 1;
         }
         let run = &pieces[i..j];
         i = j;
         tmp.clear();
-        for p in run.iter().filter(|p| p.span < JOIN) {
+        for p in run {
             push_text(ctx, p, tmp);
         }
         if tmp.is_empty() {
@@ -129,15 +115,13 @@ pub fn render_line(
         if core.is_empty() {
             out.push_str(tmp);
             prev_ends_ws = true;
-            (gap, brk) = (false, false);
+            gap = false;
             continue;
         }
-        let wanted = gap || (brk && prev_key.is_some_and(|pk| pk != k));
-        if wanted && !prev_ends_ws && lead == 0 && !(no_space_before(core) && !styled) {
+        if gap && !prev_ends_ws && lead == 0 && !(no_space_before(core) && !styled) {
             out.push(' ');
         }
-        (gap, brk) = (false, false);
-        prev_key = Some(k);
+        gap = false;
         out.push_str(&tmp[..lead]);
         if styled {
             open(k.0, k.1, out);

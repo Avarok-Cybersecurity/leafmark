@@ -15,6 +15,7 @@ mod frame;
 mod graphics;
 mod headers;
 mod inline;
+mod layout;
 mod line_source;
 mod lines;
 mod normalize;
@@ -34,6 +35,7 @@ pub use error::Error;
 pub use headers::{
     prefix, HeaderSource, IdentifyHeaders, NoHeaders, SizeHistogram, SpanRef, TocEntry, TocHeaders,
 };
+pub use layout::page_column_boxes;
 pub use options::{HdrInfo, Margins, Options, PageSelection, TableOutput, TableStrategy};
 pub use page::{render_page, PageInput, PageOutput};
 pub use pages::resolve_pages;

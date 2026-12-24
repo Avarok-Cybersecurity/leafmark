@@ -205,9 +205,10 @@ fn a8_3_mailto_passes_and_internal_links_add_nothing() {
     );
 }
 
-/// Measured: separate spans (a gap of at least 0.1 em, or a dropped space span) are joined with
-/// one space even with equal markup (`ab cd`, `_deep_ _residual_`); touching spans of different
-/// fonts but equal markup form one run (`_fT_`, CMMI10 + CMMI7 on adam p4).
+/// Measured: separate runs (a gap of at least 0.1 em, a dropped space span, or other font flags)
+/// are joined with one space even with equal markup (`ab cd`, `_deep_ _residual_`, Helvetica +
+/// Times `ab cd`); touching spans with equal flags form one run whatever the font (`_fT_`,
+/// CMMI10 + CMMI7 on adam p4).
 #[test]
 fn spans_apart_get_a_space_touching_fonts_share_a_run() {
     let it = |t: &str| s(t, 11.0).italic();

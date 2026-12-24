@@ -2,7 +2,7 @@
 //! every visible span of a horizontal line whose box lies mostly inside the clip (A9.1, A10.3),
 //! lines sorted by their bottom edge and joined while consecutive bottoms stay within
 //! [`SAME_LINE_TOLERANCE`] (A2.2, also across blocks), spans of a joined line ordered by `x0`,
-//! and neighbouring spans of one font and flags that touch merged into one run. Lines are index
+//! and touching neighbour spans with equal font flags merged into one run (fonts may differ). Lines are index
 //! ranges over one flat piece array; boxes may overlap, so a span can be output twice.
 
 use alloc::vec::Vec;
@@ -27,11 +27,8 @@ pub struct Piece {
 
 /// The run separator in [`Piece::span`]: one space unless whitespace is already there.
 pub const SPACE: u32 = u32::MAX;
-/// A boundary between touching runs of different fonts or flags: one space only when their
-/// markup differs (A3.9).
-pub const BREAK: u32 = u32::MAX - 1;
 /// A run boundary without a space (a dehyphenation join). Every value from here up is a marker.
-pub const JOIN: u32 = u32::MAX - 2;
+pub const JOIN: u32 = u32::MAX - 1;
 
 /// One output line.
 #[derive(Debug, Clone, PartialEq)]
@@ -58,7 +55,7 @@ pub struct PageLines {
 }
 
 pub const SAME_LINE_TOLERANCE: f32 = 3.0;
-/// Two touching spans of one font and flags merge when the gap is below this share of the size.
+/// Two spans with equal flags merge when the gap is below this share of the size.
 const TOUCH_GAP: f32 = 0.1;
 
 struct Cand {
@@ -172,10 +169,10 @@ fn push_line(
             Some((p, r)) => {
                 let ps = &page.spans[p as usize];
                 let touches = sp.bbox.x0 - r.x1 < TOUCH_GAP * ps.size;
-                if touches && ps.font == s.font && ps.flags == s.flags {
+                if touches && ps.flags == s.flags {
                     (sp.span, r.union(&sp.bbox))
                 } else {
-                    out.pieces.push(marker(if touches { BREAK } else { SPACE }));
+                    out.pieces.push(marker(SPACE));
                     (sp.span, sp.bbox)
                 }
             }

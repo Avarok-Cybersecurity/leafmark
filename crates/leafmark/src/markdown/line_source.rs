@@ -4,6 +4,7 @@
 use alloc::vec::Vec;
 use core::ops::Range;
 
+use super::chars::is_white;
 use super::frame::Frame;
 use crate::geom::Rect;
 use crate::stext::model::{BlockKind, TextPage};
@@ -52,7 +53,7 @@ impl LineSource {
                 for si in line.spans.clone().filter(|&s| keep[s as usize]) {
                     let s = &page.spans[si as usize];
                     let chars = &page.chars[s.chars.start as usize..s.chars.end as usize];
-                    if chars.iter().all(|c| c.c.is_whitespace()) {
+                    if chars.iter().all(|c| is_white(c.c)) {
                         continue;
                     }
                     let r = frame.rect(&s.bbox);

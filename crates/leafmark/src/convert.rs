@@ -8,6 +8,7 @@ use core::fmt;
 
 use crate::doc::{Document, PageContent};
 use crate::exec::Executor;
+use crate::geom::Rect;
 use crate::markdown::{self, DocumentInput, Options, PageChunk, PageInput};
 use crate::options::{ExtractOptions, Mode};
 use crate::stext::{BlockKind, ImageInfo};
@@ -69,34 +70,46 @@ fn map_doc_pages<T: Send, E: Executor>(
     (0..doc.page_count()).map(f).collect()
 }
 
-fn extract_all<E: Executor>(doc: &Document, exec: &E) -> Result<Vec<Extracted>, ConvertError> {
+fn extract_one(doc: &Document, i: usize) -> Result<Extracted, crate::Error> {
     let opts = ExtractOptions {
         drawings: true,
         links: true,
         ..ExtractOptions::for_mode(Mode::Dict)
     };
-    let pages = map_doc_pages(doc, exec, |i| -> Result<Extracted, crate::Error> {
-        let rotation = i32::from(doc.page_geom(i)?.rotation);
-        let content = doc.extract_page(i, &opts)?;
-        let images = content
-            .text
-            .blocks
-            .iter()
-            .filter_map(|b| match &b.kind {
-                BlockKind::Image(info) => Some(info.clone()),
-                BlockKind::Text(_) => None,
-            })
-            .collect();
-        Ok(Extracted {
-            rotation,
-            content,
-            images,
+    let rotation = i32::from(doc.page_geom(i)?.rotation);
+    let content = doc.extract_page(i, &opts)?;
+    let images = content
+        .text
+        .blocks
+        .iter()
+        .filter_map(|b| match &b.kind {
+            BlockKind::Image(info) => Some(info.clone()),
+            BlockKind::Text(_) => None,
         })
-    });
-    pages
+        .collect();
+    Ok(Extracted {
+        rotation,
+        content,
+        images,
+    })
+}
+
+fn extract_all<E: Executor>(doc: &Document, exec: &E) -> Result<Vec<Extracted>, ConvertError> {
+    map_doc_pages(doc, exec, |i| extract_one(doc, i))
         .into_iter()
         .map(|p| p.map_err(ConvertError::from))
         .collect()
+}
+
+fn page_input(i: usize, p: &Extracted) -> PageInput<'_> {
+    PageInput {
+        number: u32::try_from(i).unwrap_or(u32::MAX),
+        rotation: p.rotation,
+        text: &p.content.text,
+        drawings: &p.content.drawings,
+        links: &p.content.links,
+        images: &p.images,
+    }
 }
 
 fn with_input<T>(
@@ -116,14 +129,7 @@ fn with_input<T>(
     let inputs: Vec<PageInput<'_>> = pages
         .iter()
         .enumerate()
-        .map(|(i, p)| PageInput {
-            number: u32::try_from(i).unwrap_or(u32::MAX),
-            rotation: p.rotation,
-            text: &p.content.text,
-            drawings: &p.content.drawings,
-            links: &p.content.links,
-            images: &p.images,
-        })
+        .map(|(i, p)| page_input(i, p))
         .collect();
     Ok(f(&DocumentInput {
         pages: &inputs,
@@ -151,4 +157,14 @@ pub fn to_page_chunks<E: Executor>(
     with_input(doc, &pages, |input| {
         markdown::to_page_chunks(input, o, exec)
     })
+}
+
+/// The column boxes of one page (0-based), in creation order: the counterpart of pymupdf4llm's
+/// public `column_boxes` helper, as the Markdown pass computes them.
+pub fn column_boxes(doc: &Document, page: usize, o: &Options) -> Result<Vec<Rect>, ConvertError> {
+    let e = extract_one(doc, page)?;
+    Ok(markdown::page_column_boxes(
+        &page_input(page, &e),
+        &o.resolve()?,
+    ))
 }
