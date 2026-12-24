@@ -1,22 +1,13 @@
-# site/build.mjs reads this file (GeoHarness does not). Values the template cannot derive.
+# GeoHarness reads this file for its project generator (adapter project). Values the template cannot derive.
 manifest = "pyproject.toml"
 contact = "contact@avarok.net"
 docsDirs = ["docs", "docs/design"]
 docsDescription = "The {name} documentation: member-by-member compatibility with {replaces.name} {replaces.version} and PyMuPDF's text API, design notes, the proof plan and the benchmark method."
 homeCards = ["How it works", "What this does not prove"]
 
-[replaces]
-name = "pymupdf4llm"
-version = "2.3"
-license = "AGPL-3.0-or-later (or a commercial licence), over MuPDF"
-
 [software]
 programmingLanguage = ["Rust", "Python", "WebAssembly"]
 applicationSubCategory = "Python library"
-
-[accent]
-light = "#3f6212"
-dark = "#a3e635"
 
 [hero]
 headline = "A drop-in for {replaces.name}'s to_markdown, {stat1} faster on one thread."

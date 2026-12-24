@@ -4,8 +4,7 @@
 __pycache__/
 *.so
 /node_modules/
-/site/node_modules/
-/site/dist/
+site-dist/
 /pkg/
 /.spec-scratch/
 /fuzz/target
