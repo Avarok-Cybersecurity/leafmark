@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-24
+
+### Fixed
+
+- The npm release workflow created its pack directory before `npm pack`, so the
+  WebAssembly package is published; 0.1.0 reached crates.io only. No code changes since 0.1.0.
+
 ## [0.1.0] - 2026-12-24
 
 ### Added
@@ -29,5 +36,6 @@ All notable changes to this project are documented here. The format follows
 - Benchmarks against pymupdf4llm 2.3, PyMuPDF 2.3 and pdf_oxide on a fixed 15-document corpus,
   with Markdown fidelity against pymupdf4llm's classic engine.
 
-[Unreleased]: https://github.com/Avarok-Cybersecurity/leafmark/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/Avarok-Cybersecurity/leafmark/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/Avarok-Cybersecurity/leafmark/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/Avarok-Cybersecurity/leafmark/releases/tag/v0.1.0
