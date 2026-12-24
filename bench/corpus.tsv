@@ -1,0 +1,16 @@
+# id	class	url
+attention	arxiv	https://arxiv.org/pdf/1706.03762v7
+bert	arxiv	https://arxiv.org/pdf/1810.04805v2
+resnet	arxiv	https://arxiv.org/pdf/1512.03385v1
+adam	arxiv	https://arxiv.org/pdf/1412.6980v9
+gpt3	arxiv	https://arxiv.org/pdf/2005.14165v4
+vit	arxiv	https://arxiv.org/pdf/2010.11929v2
+lora	arxiv	https://arxiv.org/pdf/2106.09685v2
+llama2	arxiv	https://arxiv.org/pdf/2307.09288v2
+gpt4	arxiv	https://arxiv.org/pdf/2303.08774v6
+bahdanau	arxiv	https://arxiv.org/pdf/1409.0473v7
+iso32000	report	https://opensource.adobe.com/dc-acrobat-sdk-docs/pdfstandards/PDF32000_2008.pdf
+sp800-53	report	https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-53r5.pdf
+fips203	report	https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.203.pdf
+sp800-63b	report	https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-63b.pdf
+fips197	report	https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.197-upd1.pdf

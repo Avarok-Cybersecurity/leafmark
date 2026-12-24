@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630" role="img" aria-label="leafmark: a drop-in for pymupdf4llm, in pure Rust">
+  <title>leafmark: a drop-in for pymupdf4llm, in pure Rust</title>
+  <rect width="1200" height="630" fill="#0c0a18"/>
+  <svg x="80" y="96" width="176" height="176" viewBox="0 0 64 64">
+  <path d="M13 6 H33 L44 17 V49 Q44 52 41 52 H13 Q10 52 10 49 V9 Q10 6 13 6 Z" fill="#9B87F5" fill-opacity="0.28" stroke="#9B87F5" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M33 6 V17 H44 Z" fill="#9B87F5" stroke="#9B87F5" stroke-width="2" stroke-linejoin="round"/>
+  <line x1="17" y1="21" x2="37" y2="21" stroke="#a3e635" stroke-width="4.5" stroke-linecap="round"/>
+  <line x1="17" y1="29" x2="44" y2="29" stroke="#a3e635" stroke-width="4.5" stroke-linecap="round"/>
+  <line x1="17" y1="37" x2="52" y2="37" stroke="#a3e635" stroke-width="4.5" stroke-linecap="round"/>
+  <line x1="52" y1="37" x2="52" y2="50" stroke="#a3e635" stroke-width="4.5" stroke-linecap="round"/>
+  <path d="M45 44 L52 51 L59 44" fill="none" stroke="#a3e635" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>
+  <g font-family="ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+    <text x="296" y="215" font-size="108" font-weight="700" fill="#f1eefb">leafmark</text>
+    <text x="80" y="362" font-size="44" font-weight="600" fill="#f1eefb">A drop-in for pymupdf4llm, in pure Rust</text>
+    <text x="80" y="420" font-size="30" fill="#b9b2cf">PDF to Markdown and text: Python, Rust and WebAssembly</text>
+    <text x="80" y="470" font-size="30" fill="#b9b2cf">Every page on its own core; no C library, no unsafe</text>
+    <text x="80" y="560" font-size="24" fill="#b9b2cf">MIT OR Apache-2.0 · github.com/Avarok-Cybersecurity/leafmark</text>
+  </g>
+</svg>

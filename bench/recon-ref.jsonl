@@ -1,0 +1,15 @@
+{"doc": "adam", "pages": 15, "get_text_s": 0.044, "dict_s": 0.089, "to_markdown_s": 2.17, "md_chars": 50327, "text_chars": 41906}
+{"doc": "attention", "pages": 15, "get_text_s": 0.058, "dict_s": 0.201, "to_markdown_s": 2.03, "md_chars": 43024, "text_chars": 39498}
+{"doc": "bahdanau", "pages": 15, "get_text_s": 0.03, "dict_s": 0.096, "to_markdown_s": 1.87, "md_chars": 55496, "text_chars": 50152}
+{"doc": "bert", "pages": 16, "get_text_s": 0.042, "dict_s": 0.136, "to_markdown_s": 2.68, "md_chars": 67837, "text_chars": 64117}
+{"doc": "fips197", "pages": 46, "get_text_s": 0.094, "dict_s": 0.183, "to_markdown_s": 4.82, "md_chars": 80297, "text_chars": 70690}
+{"doc": "fips203", "pages": 56, "get_text_s": 0.103, "dict_s": 0.279, "to_markdown_s": 4.66, "md_chars": 130349, "text_chars": 119479}
+{"doc": "gpt3", "pages": 75, "get_text_s": 0.123, "dict_s": 2.296, "to_markdown_s": 12.97, "md_chars": 252131, "text_chars": 236670}
+{"doc": "gpt4", "pages": 100, "get_text_s": 0.219, "dict_s": 0.661, "to_markdown_s": 9.46, "md_chars": 296211, "text_chars": 283983}
+{"doc": "iso32000", "pages": 756, "get_text_s": 1.308, "dict_s": 3.634, "to_markdown_s": 77.04, "md_chars": 2163803, "text_chars": 2044584}
+{"doc": "llama2", "pages": 77, "get_text_s": 0.385, "dict_s": 2.105, "to_markdown_s": 16.17, "md_chars": 278055, "text_chars": 263812}
+{"doc": "lora", "pages": 26, "get_text_s": 0.116, "dict_s": 0.219, "to_markdown_s": 16.36, "md_chars": 92294, "text_chars": 82695}
+{"doc": "resnet", "pages": 12, "get_text_s": 0.059, "dict_s": 0.113, "to_markdown_s": 2.57, "md_chars": 63628, "text_chars": 59425}
+{"doc": "sp800-53", "pages": 492, "get_text_s": 1.004, "dict_s": 3.742, "to_markdown_s": 54.26, "md_chars": 1552904, "text_chars": 1651613}
+{"doc": "sp800-63b", "pages": 80, "get_text_s": 0.123, "dict_s": 0.366, "to_markdown_s": 6.66, "md_chars": 204342, "text_chars": 202509}
+{"doc": "vit", "pages": 22, "get_text_s": 0.07, "dict_s": 0.262, "to_markdown_s": 2.94, "md_chars": 71756, "text_chars": 67133}

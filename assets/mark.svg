@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="leafmark">
+  <title>leafmark</title>
+  <path d="M13 6 H33 L44 17 V49 Q44 52 41 52 H13 Q10 52 10 49 V9 Q10 6 13 6 Z" fill="#6E59A5" fill-opacity="0.28" stroke="#6E59A5" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M33 6 V17 H44 Z" fill="#6E59A5" stroke="#6E59A5" stroke-width="2" stroke-linejoin="round"/>
+  <line x1="17" y1="21" x2="37" y2="21" stroke="#4d7c0f" stroke-width="4.5" stroke-linecap="round"/>
+  <line x1="17" y1="29" x2="44" y2="29" stroke="#4d7c0f" stroke-width="4.5" stroke-linecap="round"/>
+  <line x1="17" y1="37" x2="52" y2="37" stroke="#4d7c0f" stroke-width="4.5" stroke-linecap="round"/>
+  <line x1="52" y1="37" x2="52" y2="50" stroke="#4d7c0f" stroke-width="4.5" stroke-linecap="round"/>
+  <path d="M45 44 L52 51 L59 44" fill="none" stroke="#4d7c0f" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
