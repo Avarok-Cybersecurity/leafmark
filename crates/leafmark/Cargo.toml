@@ -27,7 +27,7 @@ cli = ["std", "parallel"]
 hayro-syntax = { version = "0.10", default-features = false }
 read-fonts = { version = "0.47", default-features = false, features = ["libm"] }
 # AES-256 (R5/R6) password checks: SHA-2 and AES-128-CBC of Algorithm 2.B.
-sha2 = { version = "0.10", default-features = false }
+sha2 = { version = "0.11", default-features = false }
 aes = { version = "0.8", default-features = false }
 # Float functions (sqrt, atan2, round) in no_std builds.
 libm = "0.2"
