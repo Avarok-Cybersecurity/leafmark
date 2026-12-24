@@ -47,16 +47,17 @@ pub struct Classifier<'a> {
 impl Classifier<'_> {
     /// Classify a line.
     pub fn classify(&self, pieces: &[Piece]) -> LineKind {
-        // Measured: the line's largest span decides its level (a 30 pt glyph joined to an
-        // 11 pt line makes it a header, whatever comes first).
-        let Some(first) = pieces.iter().filter(|p| p.span < JOIN).reduce(|a, b| {
-            let size = |p: &Piece| self.page.spans[p.span as usize].size;
-            if size(b) > size(a) {
-                b
-            } else {
-                a
-            }
-        }) else {
+        // Measured: the line's largest run decides its level, a run (touching spans of one
+        // font and flags) counting with its first span's size: `small `(11) + `BIG`(20) is a
+        // header, `BY`(14) + ` J`(20) + `OINTLY`(14) in one font is a level-14 line.
+        let size = |p: &Piece| self.page.spans[p.span as usize].size;
+        let Some(first) = pieces
+            .iter()
+            .enumerate()
+            .filter(|(i, p)| p.span < JOIN && (*i == 0 || pieces[i - 1].span >= JOIN))
+            .map(|(_, p)| p)
+            .reduce(|a, b| if size(b) > size(a) { b } else { a })
+        else {
             return LineKind::Drop;
         };
         let span = SpanRef {

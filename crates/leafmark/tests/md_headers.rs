@@ -59,11 +59,11 @@ fn a1_1_whole_document_is_scanned_even_for_a_page_subset() {
 }
 
 #[test]
-/// Measured against the reference (spec 02 A1.5 said "first span"): the line's largest span
+/// Measured against the reference (spec 02 A1.5 said "first span"): the line's largest run
 /// decides, so `small `(11) + `BIG`(20) is a header too. A line of body-size spans is not.
-fn a1_5_largest_span_decides_the_level() {
+fn a1_5_largest_run_decides_the_level() {
     let mut b = PageBuilder::new(612.0, 792.0);
-    b.line(72.0, 80.0, &[s("small ", 11.0), s("BIG", 20.0)]);
+    b.line(72.0, 80.0, &[s("small ", 11.0), s("BIG", 20.0).gap(5.0)]);
     b.block()
         .line(72.0, 140.0, &[s("BIG2 ", 20.0), s("small2", 11.0)]);
     b.block()
@@ -73,6 +73,29 @@ fn a1_5_largest_span_decides_the_level() {
     // Both lines are level 1, so they join (A1.7), as `mid BIG` + `BIG` did in the probe.
     assert!(out.starts_with("# small BIG BIG2 small2\n"), "{out:?}");
     assert!(!out.contains("# The"), "{out:?}");
+}
+
+/// A run of touching spans in one font counts with its first span's size (bahdanau's small-caps
+/// title: `BY`(13.8) + ` J`(17.2) + `OINTLY`(13.8) is a `###` line).
+#[test]
+fn a1_5_a_run_counts_with_its_first_span_size() {
+    let small_caps = |j_font: &'static str| {
+        let mut b = PageBuilder::new(612.0, 792.0);
+        b.line(
+            72.0,
+            80.0,
+            &[s("BY", 14.0), s("J", 20.0).font(j_font), s("OINTLY", 14.0)],
+        );
+        b.block().text(72.0, 140.0, "Big", 20.0);
+        b.block()
+            .text(72.0, 200.0, FOX, 11.0)
+            .text(72.0, 214.0, FOX, 11.0);
+        md(b.finish())
+    };
+    assert!(small_caps("Helvetica").starts_with("## BYJOINTLY\n"));
+    // Negative control: in another font the 20 pt `J` is a run of its own and decides.
+    let out = small_caps("Times");
+    assert!(out.starts_with("# BY"), "{out:?}");
 }
 
 #[test]
