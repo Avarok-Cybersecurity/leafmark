@@ -204,3 +204,25 @@ fn a8_3_mailto_passes_and_internal_links_add_nothing() {
         "Go to page two.\n\n\n"
     );
 }
+
+/// Measured: separate spans (a gap of at least 0.1 em, or a dropped space span) are joined with
+/// one space even with equal markup (`ab cd`, `_deep_ _residual_`); touching spans of different
+/// fonts but equal markup form one run (`_fT_`, CMMI10 + CMMI7 on adam p4).
+#[test]
+fn spans_apart_get_a_space_touching_fonts_share_a_run() {
+    let it = |t: &str| s(t, 11.0).italic();
+    assert_eq!(one_line(&[it("f"), it("T").font("CMMI7")]), "_fT_\n\n\n");
+    // Negative control: 1.5 pt apart (> 0.1 em) they are two runs with a space.
+    assert_eq!(
+        one_line(&[it("f"), it("T").font("CMMI7").gap(1.5)]),
+        "_f_ _T_\n\n\n"
+    );
+    assert_eq!(
+        one_line(&[s("ab", 11.0), s("cd", 11.0).gap(1.5)]),
+        "ab cd\n\n\n"
+    );
+    assert_eq!(
+        one_line(&[s("ab", 11.0), s("cd", 11.0).gap(1.0)]),
+        "abcd\n\n\n"
+    );
+}

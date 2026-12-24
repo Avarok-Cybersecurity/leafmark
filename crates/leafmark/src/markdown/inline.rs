@@ -92,24 +92,35 @@ pub fn render_line(
             i += 1;
             continue;
         }
+        let k = if plain {
+            (0, NO_LINK)
+        } else {
+            key(ctx, &pieces[i])
+        };
+        // A run continues over touching spans with the same markup (`_fT_` from two fonts).
         let mut j = i + 1;
-        while j < pieces.len() && pieces[j].span < JOIN {
-            j += 1;
+        loop {
+            while j < pieces.len() && pieces[j].span < JOIN {
+                j += 1;
+            }
+            let continues = j + 1 < pieces.len()
+                && pieces[j].span == BREAK
+                && pieces[j + 1].span < JOIN
+                && (plain || key(ctx, &pieces[j + 1]) == k);
+            if !continues {
+                break;
+            }
+            j += 2;
         }
         let run = &pieces[i..j];
         i = j;
         tmp.clear();
-        for p in run {
+        for p in run.iter().filter(|p| p.span < JOIN) {
             push_text(ctx, p, tmp);
         }
         if tmp.is_empty() {
             continue;
         }
-        let k = if plain {
-            (0, NO_LINK)
-        } else {
-            key(ctx, &run[0])
-        };
         let styled = k != (0, NO_LINK);
         // A3.10: markers wrap the text; whitespace at the run's ends stays outside them.
         let core = tmp.trim_matches(' ');

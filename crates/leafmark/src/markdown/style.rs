@@ -80,23 +80,25 @@ pub fn decoration_rules<'a>(drawings: impl IntoIterator<Item = &'a Drawing>) -> 
     v
 }
 
-/// Open choice (design note): a rule covering at least half the span's width decorates it;
-/// within `[-0.05, 0.25]·size` of the baseline it underlines, within `[-0.45, -0.15]·size`
-/// (above the baseline) it strikes out.
-pub fn decoration(rules: &[HRule], baseline: f32, size: f32, x0: f32, x1: f32) -> u8 {
-    let lo = baseline - 0.45 * size;
-    let hi = baseline + 0.25 * size;
+/// Measured against MuPDF's collected styles (a 0.4 pt rule swept across Helvetica, Times and
+/// Courier at 10 and 20 pt): with `d` the rule's offset below the baseline, a rule covering at
+/// least half the span underlines it for `0 <= d < 2·|descender|`, strikes it for
+/// `-0.8·ascender <= d < 0`, and underlines it again in the top band
+/// `-ascender <= d < -0.8·ascender` (ascender and descender in points).
+pub fn decoration(rules: &[HRule], baseline: f32, asc: f32, desc: f32, x0: f32, x1: f32) -> u8 {
+    let lo = baseline - asc;
+    let hi = baseline + 2.0 * desc.abs();
     let start = rules.partition_point(|r| r.y < lo);
     let mut bits = 0;
-    for r in rules[start..].iter().take_while(|r| r.y <= hi) {
+    for r in rules[start..].iter().take_while(|r| r.y < hi) {
         let overlap = r.x1.min(x1) - r.x0.max(x0);
         if overlap < 0.5 * (x1 - x0) {
             continue;
         }
         let d = r.y - baseline;
-        if d >= -0.05 * size {
+        if d >= 0.0 || d < -0.8 * asc {
             bits |= markup::UNDERLINE;
-        } else if (-0.45 * size..=-0.15 * size).contains(&d) {
+        } else {
             bits |= markup::STRIKE;
         }
     }
@@ -137,7 +139,14 @@ pub fn span_styles(
             if s.char_flags & char_flags::UNDERLINE != 0 {
                 m |= markup::UNDERLINE;
             }
-            m |= decoration(rules, s.origin.y, s.size, s.bbox.x0, s.bbox.x1);
+            m |= decoration(
+                rules,
+                s.origin.y,
+                s.ascender * s.size,
+                s.descender * s.size,
+                s.bbox.x0,
+                s.bbox.x1,
+            );
             let link = links
                 .iter()
                 .position(|l| l.uri.is_some() && !l.from.intersect(&s.bbox).is_empty())
@@ -158,26 +167,26 @@ mod tests {
     use super::*;
 
     #[test]
-    fn rule_below_the_baseline_underlines_and_through_the_middle_strikes() {
-        let rules = [
-            HRule {
-                y: 101.0,
-                x0: 0.0,
-                x1: 50.0,
-            },
-            HRule {
-                y: 196.0,
-                x0: 0.0,
-                x1: 50.0,
-            },
-        ];
-        assert_eq!(
-            decoration(&rules, 100.0, 11.0, 0.0, 40.0),
-            markup::UNDERLINE
-        );
-        assert_eq!(decoration(&rules, 200.0, 11.0, 0.0, 40.0), markup::STRIKE);
-        assert_eq!(decoration(&rules, 150.0, 11.0, 0.0, 40.0), 0);
+    fn decoration_bands_follow_the_font_metrics() {
+        let rule = |y: f32| HRule {
+            y,
+            x0: 0.0,
+            x1: 50.0,
+        };
+        // Helvetica 20 pt: ascender 21.5 pt, descender -5.98 pt, baseline 100.
+        let at = |y: f32| decoration(&[rule(y)], 100.0, 21.5, -5.98, 0.0, 40.0);
+        assert_eq!(at(100.0), markup::UNDERLINE);
+        assert_eq!(at(111.8), markup::UNDERLINE);
+        assert_eq!(at(112.2), 0);
+        assert_eq!(at(99.9), markup::STRIKE);
+        assert_eq!(at(83.0), markup::STRIKE);
+        assert_eq!(at(82.6), markup::UNDERLINE);
+        assert_eq!(at(78.6), markup::UNDERLINE);
+        assert_eq!(at(78.4), 0);
         // A rule covering less than half the span does not decorate it.
-        assert_eq!(decoration(&rules, 100.0, 11.0, 0.0, 200.0), 0);
+        assert_eq!(
+            decoration(&[rule(101.0)], 100.0, 21.5, -5.98, 0.0, 200.0),
+            0
+        );
     }
 }

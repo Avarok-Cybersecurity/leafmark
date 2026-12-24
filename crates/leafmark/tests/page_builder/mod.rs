@@ -28,6 +28,10 @@ pub struct S {
     pub color: u32,
     pub alpha: u8,
     pub rise: f32,
+    /// Font name (default "Helvetica").
+    pub font: &'static str,
+    /// Horizontal gap before the span, in points.
+    pub gap: f32,
 }
 
 pub fn s(text: &str, size: f32) -> S {
@@ -39,6 +43,8 @@ pub fn s(text: &str, size: f32) -> S {
         color: 0,
         alpha: 255,
         rise: 0.0,
+        font: "Helvetica",
+        gap: 0.0,
     }
 }
 
@@ -60,6 +66,16 @@ impl S {
         self.rise = 4.0;
         self
     }
+    pub fn font(mut self, f: &'static str) -> Self {
+        self.font = f;
+        self
+    }
+
+    pub fn gap(mut self, g: f32) -> Self {
+        self.gap = g;
+        self
+    }
+
     pub fn cflags(mut self, f: u32) -> Self {
         self.char_flags = f;
         self
@@ -129,6 +145,7 @@ impl PageBuilder {
         let mut cx = x;
         for sp in spans {
             let base = y - sp.rise;
+            cx += sp.gap;
             let start = self.page.chars.len() as u32;
             for c in sp.text.chars() {
                 let adv = ADV * sp.size;
@@ -152,7 +169,7 @@ impl PageBuilder {
                 flags: sp.flags,
                 char_flags: sp.char_flags,
                 bidi: 0,
-                font: Arc::from("Helvetica"),
+                font: Arc::from(sp.font),
                 color: sp.color,
                 alpha: sp.alpha,
                 ascender: ASC,
