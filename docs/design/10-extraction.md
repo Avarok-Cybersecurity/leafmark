@@ -49,7 +49,12 @@ corpus. None was taken from its source. Each one has a test under
   unknown, and the encoding's value stands. A single TAB, LF or CR target becomes a space. A
   control character inside a longer target is kept.
 - **Widths** are whole 1/1000 em: `/Widths`, `/W` and `/DW` round half up, `MissingWidth`
-  and Type 3 widths (after FontMatrix) truncate.
+  and Type 3 widths (after FontMatrix) truncate. Codes outside `/Widths` take MissingWidth,
+  even for a standard font. A standard font without `/Widths` measures the glyph by name,
+  else its builtin encoding's glyph at that code, else its space.
+- **Colour**: DeviceGray goes through the reference's colour management, which a measured
+  table of per-channel 16-bit thresholds reproduces exactly (`interp/gray.rs`; 0.5 g is
+  0x7F807F). DeviceCMYK is still the naive formula; the reference uses an ICC profile.
 - **Metrics**: the descriptor's Ascent and Descent are used first, for every font. Without
   them, sfnts use their hhea, and embedded Type 1/CFF fonts report 0.8/−0.2 (FontBBox is not
   consulted). Standard-14 and substitute fonts use their own values otherwise. Character boxes
