@@ -1,7 +1,7 @@
 //! Rules calibrated from black-box probes and the corpus (see docs/design/11-markdown.md).
-mod support;
+mod page_builder;
 
-use support::*;
+use page_builder::*;
 
 fn one_line(spans: &[S]) -> String {
     let mut b = PageBuilder::new(612.0, 792.0);

@@ -1,8 +1,8 @@
 //! Spec 02 A4 (lists) and A5 (code blocks).
-mod support;
+mod page_builder;
 
 use leafmark::markdown::Options;
-use support::*;
+use page_builder::*;
 
 #[test]
 fn a4_1_to_a4_4_bullets_numbers_and_blank_lines() {

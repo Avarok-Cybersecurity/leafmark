@@ -1,12 +1,12 @@
 //! Spec 02 A7 (images), A9 (what text counts), A10 (columns), and the document-level API.
-mod support;
+mod page_builder;
 
 use leafmark::geom::Rect;
 use leafmark::markdown::{
     to_markdown, DocumentInput, Error, Margins, Options, PageInput, Sequential,
 };
 use leafmark::stext::model::ImageInfo;
-use support::*;
+use page_builder::*;
 
 fn image(bbox: Rect) -> ImageInfo {
     ImageInfo {

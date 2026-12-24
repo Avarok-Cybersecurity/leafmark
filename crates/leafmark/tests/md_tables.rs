@@ -1,11 +1,11 @@
 //! Spec 02 A6 (tables).
-mod support;
+mod page_builder;
 
 use leafmark::geom::Rect;
 use leafmark::markdown::{
     to_page_chunks, DocumentInput, Options, PageInput, Sequential, TableOutput, TableStrategy,
 };
-use support::*;
+use page_builder::*;
 
 const XS: [f32; 4] = [72.0, 192.0, 312.0, 432.0];
 const YS: [f32; 5] = [80.0, 100.0, 120.0, 140.0, 160.0];

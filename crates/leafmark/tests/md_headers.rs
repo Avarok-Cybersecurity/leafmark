@@ -1,8 +1,8 @@
 //! Spec 02 A1 (headers) and the worked example A12.
-mod support;
+mod page_builder;
 
 use leafmark::markdown::{HdrInfo, Options};
-use support::*;
+use page_builder::*;
 
 const FOX: &str = "The quick brown fox jumps over the lazy dog near the river bank today.";
 

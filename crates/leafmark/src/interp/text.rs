@@ -1,0 +1,199 @@
+//! Text-showing operators (ISO 32000-1 §9.4): glyph positioning and character emission.
+
+use crate::content::{decode_hex, decode_literal, Operand};
+use crate::geom::{Matrix, Point};
+use crate::options::flags as F;
+use crate::stext::model::char_flags as CF;
+
+use super::Interp;
+
+fn translate(x: f32, y: f32) -> Matrix {
+    Matrix {
+        m: [1.0, 0.0, 0.0, 1.0, x, y],
+    }
+}
+
+impl Interp<'_> {
+    pub(super) fn text_state_op(&mut self, op: &[u8], ops: &[Operand<'_>]) {
+        let n = |i: usize| match ops.get(i) {
+            Some(Operand::Num(v)) => *v,
+            _ => 0.0,
+        };
+        let t = &mut self.gs.text;
+        match op {
+            b"Td" => self.td(n(0), n(1)),
+            b"TD" => {
+                t.tl = -n(1);
+                self.td(n(0), n(1));
+            }
+            b"T*" => {
+                let tl = t.tl;
+                self.td(0.0, -tl);
+            }
+            b"Tm" if ops.len() >= 6 => {
+                let m = Matrix {
+                    m: [n(0), n(1), n(2), n(3), n(4), n(5)],
+                };
+                self.tm = m;
+                self.tlm = m;
+            }
+            b"Tc" => t.tc = n(0),
+            b"Tw" => t.tw = n(0),
+            b"Tz" => t.th = n(0) / 100.0,
+            b"TL" => t.tl = n(0),
+            b"Ts" => t.rise = n(0),
+            b"Tr" => t.render = n(0).clamp(0.0, 7.0) as u8,
+            _ => {}
+        }
+    }
+
+    fn td(&mut self, x: f32, y: f32) {
+        self.tlm = translate(x, y).then(&self.tlm);
+        self.tm = self.tlm;
+    }
+
+    pub(super) fn show(&mut self, op: &[u8], ops: &[Operand<'_>]) {
+        match op {
+            b"'" => {
+                let tl = self.gs.text.tl;
+                self.td(0.0, -tl);
+            }
+            b"\"" => {
+                if let [Operand::Num(aw), Operand::Num(ac), ..] = ops {
+                    self.gs.text.tw = *aw;
+                    self.gs.text.tc = *ac;
+                }
+                let tl = self.gs.text.tl;
+                self.td(0.0, -tl);
+            }
+            _ => {}
+        }
+        let mut buf = core::mem::take(&mut self.buf);
+        let vertical = self.gs.text.font.as_ref().is_some_and(|f| f.0.wmode == 1);
+        for o in ops {
+            match o {
+                Operand::Str(s) | Operand::Hex(s) => {
+                    buf.clear();
+                    if matches!(o, Operand::Str(_)) {
+                        decode_literal(s, &mut buf);
+                    } else {
+                        decode_hex(s, &mut buf);
+                    }
+                    self.show_bytes(&buf);
+                }
+                Operand::Num(adj) if op == b"TJ" => {
+                    let t = &self.gs.text;
+                    let d = -adj / 1000.0 * t.size;
+                    self.tm = if vertical {
+                        translate(0.0, d)
+                    } else {
+                        translate(d * t.th, 0.0)
+                    }
+                    .then(&self.tm);
+                }
+                _ => {}
+            }
+        }
+        self.buf = buf;
+    }
+
+    fn show_bytes(&mut self, bytes: &[u8]) {
+        let Some((font, fidx)) = self.gs.text.font.clone() else {
+            self.warn("text shown without a font");
+            return;
+        };
+        let t = self.gs.text.clone();
+        let m = self.tm.then(&self.gs.ctm);
+        let [a, b, c, d, _, _] = m.m;
+        // One em along and across the baseline, in page space.
+        let ux = Point {
+            x: a * t.size * t.th,
+            y: b * t.size * t.th,
+        };
+        let uy = Point {
+            x: c * t.size,
+            y: d * t.size,
+        };
+        let size = libm::sqrtf((ux.x * uy.y - ux.y * uy.x).abs());
+        let ulen = libm::sqrtf(ux.x * ux.x + ux.y * ux.y);
+        let dir = if ulen > 0.0 {
+            Point {
+                x: ux.x / ulen,
+                y: ux.y / ulen,
+            }
+        } else {
+            Point { x: 1.0, y: 0.0 }
+        };
+        let (color, alpha, mut cflags) = self.paint_style(t.render);
+        if font.flags & crate::stext::model::font_flags::BOLD != 0 {
+            cflags |= CF::BOLD as u16;
+        }
+        let emit = t.render != 7;
+        let vertical = font.wmode == 1;
+        // Boxes span at least one em: shorter ascender-descender ranges are stretched.
+        let (asc, desc) = {
+            let h = font.ascender - font.descender;
+            if h < 1.0 && h > 0.0 {
+                (font.ascender / h, font.descender / h)
+            } else if h <= 0.0 {
+                (1.0, 0.0)
+            } else {
+                (font.ascender, font.descender)
+            }
+        };
+        let mut x = 0.0f32;
+        let mut y = 0.0f32;
+        font.decode(bytes, |g| {
+            if emit {
+                let o = m.apply(x, y + t.rise);
+                let span = (g.width, asc, desc);
+                self.emit_glyph(
+                    &font,
+                    g.uni,
+                    g.fallback,
+                    o,
+                    ux,
+                    uy,
+                    dir,
+                    size,
+                    span,
+                    (fidx, color, alpha, cflags),
+                );
+            }
+            if vertical {
+                y -= t.size + t.tc + if g.word_space { t.tw } else { 0.0 };
+            } else {
+                x += (g.width * t.size + t.tc + if g.word_space { t.tw } else { 0.0 }) * t.th;
+            }
+        });
+        self.tm = translate(x, y).then(&self.tm);
+    }
+
+    fn paint_style(&self, render: u8) -> (u32, u8, u16) {
+        let styles = self.opts.has(F::TEXT_COLLECT_STYLES);
+        let (stroke, flags) = match render {
+            0 | 4 => (false, CF::FILLED),
+            1 | 5 => (true, CF::STROKED),
+            2 | 6 => (
+                false,
+                if styles {
+                    CF::FILLED | CF::STROKED
+                } else {
+                    CF::FILLED
+                },
+            ),
+            _ => (false, 0),
+        };
+        let (color, a) = if stroke {
+            (self.gs.stroke, self.gs.stroke_alpha)
+        } else {
+            (self.gs.fill, self.gs.fill_alpha)
+        };
+        let alpha = if render == 3 {
+            0
+        } else {
+            (a.clamp(0.0, 1.0) * 255.0 + 0.5) as u8
+        };
+        (color, alpha, flags as u16)
+    }
+}

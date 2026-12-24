@@ -1,189 +1,132 @@
-//! Test-only builders for hand-made pages (never used by production code).
+//! Test-only PDF writer: one page, uncompressed content, explicit fonts and extra objects.
+//! Object numbers: 1 catalog, 2 pages, 3 page, 4 content, then fonts in order, then extras.
 #![allow(dead_code)]
 
-mod draw;
-
-pub use draw::*;
-
+use std::fmt::Write as _;
 use std::sync::Arc;
 
-use leafmark::geom::{Point, Rect};
-use leafmark::stext::model::{
-    char_flags, font_flags, Block, BlockKind, Char, Line, Span, TextPage,
-};
+use leafmark::{Document, ExtractOptions, Mode, PageContent};
 
-/// Helvetica's reported ascender/descender (spec 03 §6.5); every test span uses them.
-const ASC: f32 = 1.075;
-const DESC: f32 = -0.299;
-/// Advance per character, in em (a fixed pitch keeps geometry easy to reason about).
-pub const ADV: f32 = 0.5;
+pub const HELVETICA: &str =
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>";
 
-/// One span to place.
-#[derive(Clone, Debug)]
-pub struct S {
-    pub text: String,
-    pub size: f32,
-    pub flags: u32,
-    pub char_flags: u32,
-    pub color: u32,
-    pub alpha: u8,
-    pub rise: f32,
+#[derive(Default)]
+pub struct Page<'a> {
+    pub content: &'a [u8],
+    pub fonts: Vec<(&'a str, String)>,
+    /// Extra entries for the page dictionary (e.g. `/CropBox [...]`).
+    pub page_extra: &'a str,
+    /// Extra entries for the catalog.
+    pub catalog_extra: &'a str,
+    /// Extra resource entries (e.g. `/XObject << /Fx 7 0 R >>`).
+    pub resources_extra: &'a str,
+    /// Objects numbered after the fonts.
+    pub extra_objects: Vec<Vec<u8>>,
 }
 
-pub fn s(text: &str, size: f32) -> S {
-    S {
-        text: text.into(),
-        size,
-        flags: 0,
-        char_flags: char_flags::FILLED,
-        color: 0,
-        alpha: 255,
-        rise: 0.0,
-    }
-}
-
-impl S {
-    pub fn bold(mut self) -> Self {
-        self.flags |= font_flags::BOLD;
-        self
-    }
-    pub fn italic(mut self) -> Self {
-        self.flags |= font_flags::ITALIC;
-        self
-    }
-    pub fn mono(mut self) -> Self {
-        self.flags |= font_flags::MONOSPACED;
-        self
-    }
-    pub fn sup(mut self) -> Self {
-        self.flags |= font_flags::SUPERSCRIPT;
-        self.rise = 4.0;
-        self
-    }
-    pub fn cflags(mut self, f: u32) -> Self {
-        self.char_flags = f;
-        self
-    }
-    pub fn color(mut self, c: u32) -> Self {
-        self.color = c;
-        self
-    }
-    pub fn alpha(mut self, a: u8) -> Self {
-        self.alpha = a;
-        self
-    }
-}
-
-/// Builds a [`TextPage`] block by block, line by line.
-pub struct PageBuilder {
-    page: TextPage,
-    block_lines: Option<u32>,
-    dir: Point,
-}
-
-impl PageBuilder {
-    pub fn new(w: f32, h: f32) -> Self {
-        let page = TextPage {
-            width: w,
-            height: h,
-            ..TextPage::default()
-        };
+impl<'a> Page<'a> {
+    pub fn new(content: &'a str) -> Self {
         Self {
-            page,
-            block_lines: None,
-            dir: Point { x: 1.0, y: 0.0 },
+            content: content.as_bytes(),
+            fonts: vec![("F1", HELVETICA.into())],
+            ..Self::default()
         }
     }
 
-    /// Lines added from now on run in this direction (unrotated frame).
-    pub fn dir(&mut self, x: f32, y: f32) -> &mut Self {
-        self.dir = Point { x, y };
-        self
+    /// The object number the first extra object gets.
+    pub fn first_extra(&self) -> usize {
+        5 + self.fonts.len()
     }
 
-    /// Close the current block; the next line starts a new one.
-    pub fn block(&mut self) -> &mut Self {
-        if let Some(first) = self.block_lines.take() {
-            let end = self.page.lines.len() as u32;
-            let bbox = self.page.lines[first as usize..]
+    pub fn bytes(&self) -> Vec<u8> {
+        let mut fres = String::new();
+        for (i, (name, _)) in self.fonts.iter().enumerate() {
+            write!(fres, "/{name} {} 0 R ", 5 + i).unwrap();
+        }
+        let mut objs: Vec<Vec<u8>> = vec![
+            format!("<< /Type /Catalog /Pages 2 0 R {} >>", self.catalog_extra).into_bytes(),
+            b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>".to_vec(),
+            format!(
+                "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R \
+                 /Resources << /Font << {fres}>> {} >> {} >>",
+                self.resources_extra, self.page_extra
+            )
+            .into_bytes(),
+            stream(self.content, ""),
+        ];
+        objs.extend(self.fonts.iter().map(|(_, f)| f.clone().into_bytes()));
+        objs.extend(self.extra_objects.iter().cloned());
+        assemble(&objs)
+    }
+}
+
+/// `<< /Length n extra >> stream ... endstream`.
+pub fn stream(data: &[u8], extra: &str) -> Vec<u8> {
+    let mut v = format!("<< /Length {} {extra} >>\nstream\n", data.len()).into_bytes();
+    v.extend_from_slice(data);
+    v.extend_from_slice(b"\nendstream");
+    v
+}
+
+pub fn assemble(objs: &[Vec<u8>]) -> Vec<u8> {
+    let mut out = b"%PDF-1.7\n".to_vec();
+    let mut offs = Vec::new();
+    for (i, o) in objs.iter().enumerate() {
+        offs.push(out.len());
+        out.extend_from_slice(format!("{} 0 obj\n", i + 1).as_bytes());
+        out.extend_from_slice(o);
+        out.extend_from_slice(b"\nendobj\n");
+    }
+    let x = out.len();
+    out.extend_from_slice(format!("xref\n0 {}\n0000000000 65535 f \n", objs.len() + 1).as_bytes());
+    for o in offs {
+        out.extend_from_slice(format!("{o:010} 00000 n \n").as_bytes());
+    }
+    out.extend_from_slice(
+        format!(
+            "trailer\n<< /Size {} /Root 1 0 R >>\nstartxref\n{x}\n%%EOF\n",
+            objs.len() + 1
+        )
+        .as_bytes(),
+    );
+    out
+}
+
+pub fn open(pdf: Vec<u8>) -> Document {
+    Document::from_bytes(Arc::from(pdf)).expect("open")
+}
+
+pub fn extract(pdf: Vec<u8>, mode: Mode) -> PageContent {
+    open(pdf)
+        .extract_page(0, &ExtractOptions::for_mode(mode))
+        .expect("page 0")
+}
+
+/// `get_text("text")` with default flags.
+pub fn text(pdf: Vec<u8>) -> String {
+    leafmark::stext::text(&extract(pdf, Mode::Text).text, false, false)
+}
+
+/// `get_text("text")` of a one-page PDF with Helvetica as F1.
+pub fn text_of(content: &str) -> String {
+    text(Page::new(content).bytes())
+}
+
+/// Span texts per line, from `dict`.
+pub fn spans(pdf: Vec<u8>) -> Vec<Vec<String>> {
+    let p = extract(pdf, Mode::Dict).text;
+    p.lines
+        .iter()
+        .map(|l| {
+            p.spans[l.spans.start as usize..l.spans.end as usize]
                 .iter()
-                .fold(self.page.lines[first as usize].bbox, |b, l| {
-                    b.union(&l.bbox)
-                });
-            let number = self.page.blocks.len() as u32;
-            self.page.blocks.push(Block {
-                number,
-                bbox,
-                kind: BlockKind::Text(first..end),
-            });
-        }
-        self
-    }
-
-    /// A line whose spans follow each other from `x` on the baseline `y`.
-    pub fn line(&mut self, x: f32, y: f32, spans: &[S]) -> &mut Self {
-        if self.block_lines.is_none() {
-            self.block_lines = Some(self.page.lines.len() as u32);
-        }
-        let first_span = self.page.spans.len() as u32;
-        let mut cx = x;
-        for sp in spans {
-            let base = y - sp.rise;
-            let start = self.page.chars.len() as u32;
-            for c in sp.text.chars() {
-                let adv = ADV * sp.size;
-                let bbox = Rect::new(cx, base - ASC * sp.size, cx + adv, base - DESC * sp.size);
-                self.page.chars.push(Char {
-                    c,
-                    origin: Point { x: cx, y: base },
-                    bbox,
-                    synthetic: false,
-                });
-                cx += adv;
-            }
-            let end = self.page.chars.len() as u32;
-            let x0 = self
-                .page
-                .chars
-                .get(start as usize)
-                .map_or(cx, |c| c.bbox.x0);
-            self.page.spans.push(Span {
-                size: sp.size,
-                flags: sp.flags,
-                char_flags: sp.char_flags,
-                bidi: 0,
-                font: Arc::from("Helvetica"),
-                color: sp.color,
-                alpha: sp.alpha,
-                ascender: ASC,
-                descender: DESC,
-                origin: Point { x: x0, y: base },
-                bbox: Rect::new(x0, base - ASC * sp.size, cx, base - DESC * sp.size),
-                chars: start..end,
-            });
-        }
-        let end_span = self.page.spans.len() as u32;
-        let bbox = self.page.spans[first_span as usize..]
-            .iter()
-            .fold(self.page.spans[first_span as usize].bbox, |b, s| {
-                b.union(&s.bbox)
-            });
-        self.page.lines.push(Line {
-            spans: first_span..end_span,
-            wmode: 0,
-            dir: self.dir,
-            bbox,
-        });
-        self
-    }
-
-    /// One-span convenience line.
-    pub fn text(&mut self, x: f32, y: f32, text: &str, size: f32) -> &mut Self {
-        self.line(x, y, &[s(text, size)])
-    }
-
-    pub fn finish(&mut self) -> TextPage {
-        self.block();
-        std::mem::take(&mut self.page)
-    }
+                .map(|s| {
+                    p.chars[s.chars.start as usize..s.chars.end as usize]
+                        .iter()
+                        .map(|c| c.c)
+                        .collect()
+                })
+                .collect()
+        })
+        .collect()
 }

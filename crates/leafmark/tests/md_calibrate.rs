@@ -4,14 +4,14 @@
 //! environment; nothing is committed.
 //! `LEAFMARK_CALIB_TSV=… LEAFMARK_CALIB_OUT=… [LEAFMARK_CALIB_PAGES=0,1] cargo test --test
 //! md_calibrate -- --ignored`
-mod support;
+mod page_builder;
 
 use std::sync::Arc;
 
 use leafmark::geom::{Point, Rect};
 use leafmark::markdown::{Options, PageSelection};
 use leafmark::stext::model::{Block, BlockKind, Char, Line, Span, TextPage};
-use support::*;
+use page_builder::*;
 
 fn f(v: &[&str], i: usize) -> f32 {
     v[i].parse().expect("number")

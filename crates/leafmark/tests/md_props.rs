@@ -1,9 +1,9 @@
 //! Property tests over generated pages.
-mod support;
+mod page_builder;
 
 use leafmark::markdown::{to_markdown, DocumentInput, Options, PageInput, Rayon, Sequential};
 use proptest::prelude::*;
-use support::*;
+use page_builder::*;
 
 fn arb_span() -> impl Strategy<Value = S> {
     (

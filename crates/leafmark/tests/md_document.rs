@@ -1,11 +1,11 @@
 //! The document-level API: page selection, page chunks, words.
-mod support;
+mod page_builder;
 
 use leafmark::geom::Rect;
 use leafmark::markdown::{
     to_markdown, to_page_chunks, DocumentInput, Options, PageInput, PageSelection, Sequential,
 };
-use support::*;
+use page_builder::*;
 
 #[test]
 fn pages_keep_order_and_duplicates_and_reject_out_of_range() {

@@ -8,8 +8,21 @@ extern crate alloc;
 #[cfg(feature = "std")]
 extern crate std;
 
+pub mod content;
+pub mod doc;
+pub mod error;
+pub mod exec;
+pub mod font;
 pub mod geom;
+pub mod interp;
 pub mod markdown;
+pub mod options;
 pub mod stext;
 pub mod tables;
+pub mod text_string;
 pub mod vector;
+
+pub use doc::{Document, Metadata, PageContent, PageGeom, TocEntry};
+pub use error::Error;
+pub use exec::{Executor, Sequential};
+pub use options::{flags, ExtractOptions, Mode};

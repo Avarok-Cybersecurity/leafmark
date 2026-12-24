@@ -1,11 +1,11 @@
 //! Spec 02 A3 (inline styling) and A8 (links).
-mod support;
+mod page_builder;
 
 use leafmark::geom::Rect;
 use leafmark::markdown::Options;
 use leafmark::stext::model::char_flags as cf;
 use leafmark::vector::Link;
-use support::*;
+use page_builder::*;
 
 fn one_line(spans: &[S]) -> String {
     let mut b = PageBuilder::new(612.0, 792.0);

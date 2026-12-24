@@ -1,8 +1,8 @@
 //! Spec 02 A2 (line breaks, blank lines, whitespace, dehyphenation, characters).
-mod support;
+mod page_builder;
 
 use leafmark::markdown::Options;
-use support::*;
+use page_builder::*;
 
 #[test]
 fn a2_1_lines_are_not_reflowed() {
