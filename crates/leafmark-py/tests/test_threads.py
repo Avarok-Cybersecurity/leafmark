@@ -35,74 +35,59 @@ def test_threads_argument_errors(long_path: str) -> None:
         leafmark.to_markdown(long_path, threads="many")
 
 
-def _spin(until: threading.Event) -> int:
-    count = 0
-    while not until.is_set():
-        count += 1
-    return count
+# Rationale: enough repetitions that the calls outlast the main thread's 5 ms nap many times over.
+REPEATS = 40
 
 
-# Rationale: long enough that thread start-up is under 5% of the measured window.
-MEASURE_S = 0.4
-
-
-def _free_rate() -> float:
-    """Iterations per second of the spin loop when nothing else wants the GIL."""
-    stop = threading.Event()
-    timer = threading.Timer(0.05, stop.set)
-    start = time.perf_counter()
-    timer.start()
-    count = _spin(stop)
-    return count / (time.perf_counter() - start)
-
-
-def _share_of_time_this_thread_ran(call: "object") -> tuple:
-    """Runs `call` in a thread; the fraction of the free spin rate this thread kept meanwhile.
-    Near 1 when the call runs without the GIL, near 0 when it holds it."""
+def _ran_beside(call: "object") -> tuple:
+    """Runs `call` REPEATS times in a thread and reports whether this thread got the GIL back
+    while those calls were still running. With a 30 s switch interval nothing is preempted, so
+    the only way back in is a call that releases the GIL: a call that holds it lets this thread
+    run again only when every repetition is done. A yes/no answer, not a timing ratio."""
     old = sys.getswitchinterval()
-    sys.setswitchinterval(0.0002)
+    sys.setswitchinterval(30.0)
     try:
-        rate = _free_rate()
-        done = threading.Event()
+        started, done = threading.Event(), threading.Event()
         result: list = []
 
         def work() -> None:
-            # Repeat the call for at least MEASURE_S: one 20 ms call left thread start-up and the
-            # result's conversion as a large, noisy part of the window on CI runners.
-            until = time.perf_counter() + MEASURE_S
-            result.append(call())  # type: ignore[operator]
-            while time.perf_counter() < until:
-                call()  # type: ignore[operator]
+            started.set()
+            for _ in range(REPEATS):
+                out = call()  # type: ignore[operator]
+            result.append(out)
             done.set()
 
         t = threading.Thread(target=work)
-        start = time.perf_counter()
         t.start()
-        count = _spin(done)
-        elapsed = time.perf_counter() - start
+        started.wait()
+        time.sleep(0.005)
+        overlapped = not done.is_set()
         t.join()
     finally:
         sys.setswitchinterval(old)
-    return count / (rate * elapsed), elapsed, result[0]
+    return overlapped, result[0]
 
 
-# The parallel case leaves one core free for the measuring thread: with every core busy (None on
-# a 4-core runner) the share falls because of CPU contention, not the GIL.
-@pytest.mark.parametrize("threads", [1, max(2, (os.cpu_count() or 3) - 1)])
+def test_the_probe_sees_a_call_that_holds_the_gil() -> None:
+    big = list(range(2_000_000, 0, -1))
+    overlapped, _ = _ran_beside(lambda: sorted(big))
+    assert not overlapped
+
+
+@pytest.mark.parametrize("threads", [1, None])
 def test_gil_is_released_during_to_markdown(long_path: str, threads: object) -> None:
     with leafmark.open(long_path) as d:
-        share, elapsed, md = _share_of_time_this_thread_ran(lambda: leafmark.to_markdown(d, threads=threads))
+        overlapped, md = _ran_beside(lambda: leafmark.to_markdown(d, threads=threads))
     assert "Section 119" in md
-    assert share > 0.3, (share, elapsed)
+    assert overlapped
 
 
-def test_gil_is_released_during_get_text_pages(long_path: str) -> None:
-    # "text": one str per page to build, so the share measures extraction, not dict building
-    # (which needs the GIL by nature and left the share near the bar on CI runners).
+@pytest.mark.parametrize("option", ["text", "dict"])
+def test_gil_is_released_during_get_text_pages(long_path: str, option: str) -> None:
     with leafmark.open(long_path) as d:
-        share, elapsed, pages = _share_of_time_this_thread_ran(lambda: d.get_text_pages("text", threads=1))
+        overlapped, pages = _ran_beside(lambda: d.get_text_pages(option, threads=1))
     assert len(pages) == 120
-    assert share > 0.3, (share, elapsed)
+    assert overlapped
 
 
 def test_concurrent_calls_from_python_threads(long_path: str) -> None:
