@@ -20,9 +20,9 @@ worked from that specification and the standards and never read those projects' 
 installed packages are run as black-box oracles in differential tests and benchmarks only.
 
 Dependencies (all permissive): hayro-syntax (Apache-2.0 OR MIT) for the PDF object, xref and
-filter layer; ttf-parser (MIT OR Apache-2.0) for embedded font programs; rayon (MIT OR
-Apache-2.0); libm (MIT OR Apache-2.0); PyO3 (MIT OR Apache-2.0) and wasm-bindgen (MIT OR
-Apache-2.0) in the bindings.
+filter layer; read-fonts (MIT OR Apache-2.0) for embedded font programs; sha2 and aes (MIT OR
+Apache-2.0) for the AES-256 password checks; rayon and libm (MIT OR Apache-2.0); memchr
+(Unlicense OR MIT); PyO3 (MIT OR Apache-2.0) and wasm-bindgen (MIT OR Apache-2.0) in the bindings.
 
 Data files shipped in crates/leafmark/data/:
   * afm/: the 14 Adobe Core AFM files, unmodified, with Adobe's MustRead.html, which permits use,

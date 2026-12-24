@@ -42,7 +42,8 @@
     "bundler/",
     "web/",
     "LICENSE-MIT",
-    "LICENSE-APACHE"
+    "LICENSE-APACHE",
+    "NOTICE"
   ],
   "sideEffects": [
     "./bundler/leafmark.js",

@@ -80,7 +80,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - run: python -m pip install maturin==1.17.0 pytest==9.2.0
-      - run: maturin build --release -m crates/leafmark-py/Cargo.toml -o dist
+      - run: maturin build --release -o dist
       - name: install the built wheel (not the source tree) and test it
         shell: bash
         run: |
@@ -97,6 +97,41 @@ jobs:
           python-version: "3.12"
       - run: python -m pip install rapidfuzz==4.0.1 pytest==9.2.0
       - run: python -m pytest -q bench/tests
+
+  differential:
+    name: differential tests against pymupdf4llm 2.3 and PyMuPDF 2.3
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - run: python -m pip install maturin==1.17.0 pytest==9.2.0 pymupdf==2.3 pymupdf4llm==2.3
+      - run: maturin build --release -o dist
+      - name: every test runs against the reference packages (none skipped)
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install --no-index --find-links dist leafmark
+          python -m pytest -q -rs -p no:cacheprovider crates/leafmark-py/tests | tee pytest.log
+          if grep -q SKIPPED pytest.log; then echo "::error::a differential test was skipped"; exit 1; fi
+
+  fidelity:
+    name: Markdown fidelity gate on the benchmark corpus
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - run: python -m pip install rapidfuzz==4.0.1 pymupdf==2.3 pymupdf4llm==2.3
+      - run: bash scripts/fetch-corpus.sh corpus
+      - run: cargo build --release --locked -p leafmark --features cli --bin leafmark-dump
+      - run: python bench/scripts/md_fidelity.py corpus/*.pdf --gate bench/fidelity-gate.toml
 
   wasm:
     name: wasm (wasm32-unknown-unknown)
