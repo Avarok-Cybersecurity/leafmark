@@ -11,15 +11,15 @@ use crate::geom::Rect;
 
 /// An intersection of horizontal rule `h` and vertical rule `v`.
 #[derive(Debug, Clone, Copy)]
-struct Pt {
-    h: usize,
-    v: usize,
+pub(super) struct Pt {
+    pub(super) h: usize,
+    pub(super) v: usize,
 }
 
 /// A cell as four corner keys `(h_top, h_bottom, v_left, v_right)`.
 type CellKey = (usize, usize, usize, usize);
 
-fn intersections(e: &Edges, tol: f32) -> Vec<Pt> {
+pub(super) fn intersections(e: &Edges, tol: f32) -> Vec<Pt> {
     let mut pts = Vec::new();
     for (hi, h) in e.h.iter().enumerate() {
         for (vi, v) in e.v.iter().enumerate() {
@@ -143,6 +143,7 @@ pub fn find_grids(e: &Edges, s: &TableSettings) -> Vec<TableGrid> {
         .into_iter()
         .filter(|m| m.len() >= s.min_cells)
         .map(|m| grid(e, &cells, &m))
+        .filter(|g| g.ys.len() > s.min_rows && g.xs.len() > s.min_cols)
         .collect();
     grids.sort_by(|a, b| {
         a.bbox

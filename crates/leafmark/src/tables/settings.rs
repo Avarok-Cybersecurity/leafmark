@@ -20,6 +20,10 @@ pub struct TableSettings {
     pub min_edge_length: f32,
     /// Fewer cells than this is not a table (open choice, see `docs/design/11-markdown.md`).
     pub min_cells: usize,
+    /// Measured: a grid of one row or one column is no table (its text stays body text).
+    pub min_rows: usize,
+    /// See `min_rows`.
+    pub min_cols: usize,
 }
 
 impl TableSettings {
@@ -34,6 +38,8 @@ impl TableSettings {
             intersection_tolerance: 3.0,
             min_edge_length: 3.0,
             min_cells: 2,
+            min_rows: 2,
+            min_cols: 2,
         }
     }
 }

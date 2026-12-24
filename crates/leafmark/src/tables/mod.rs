@@ -2,6 +2,7 @@
 //! smallest enclosed cells, grids, cell text and the header row; rendered as a pipe table or a
 //! single-line HTML table.
 
+mod borders;
 mod cells;
 mod edges;
 mod extract;
@@ -87,9 +88,11 @@ pub fn find_tables<'a>(
     keep_span: &dyn Fn(u32) -> bool,
     use_glyphs: bool,
 ) -> Vec<Table> {
-    let e = page_edges(drawings, settings);
+    let e = borders::close_borders(page_edges(drawings, settings), settings);
     cells::find_grids(&e, settings)
         .into_iter()
         .map(|g| extract_table(page, g, keep_span, use_glyphs))
+        // Measured: a grid without any text in its cells is no table.
+        .filter(|t| t.matrix.iter().flatten().any(|c| !c.is_empty()))
         .collect()
 }
