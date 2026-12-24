@@ -9,6 +9,7 @@ use super::dest::PageIndex;
 use super::page::PageGeom;
 use super::Document;
 use crate::error::Error;
+use crate::exec::Executor;
 use crate::geom::Rect;
 use crate::interp::{run_annotations, Interp};
 use crate::options::ExtractOptions;
@@ -29,6 +30,17 @@ pub struct PageContent {
 }
 
 impl Document {
+    /// Extracts the pages `indices` (0-based, any order, repeats allowed) on `exec`; one result
+    /// per index, in the same order, so a bad page fails alone.
+    pub fn extract_pages<E: Executor>(
+        &self,
+        indices: &[usize],
+        opts: &ExtractOptions,
+        exec: &E,
+    ) -> Vec<Result<PageContent, Error>> {
+        exec.map_pages(indices.len(), |k| self.extract_page(indices[k], opts))
+    }
+
     /// Extracts page `index` (0-based).
     pub fn extract_page(&self, index: usize, opts: &ExtractOptions) -> Result<PageContent, Error> {
         let pdf = self.pdf()?;
