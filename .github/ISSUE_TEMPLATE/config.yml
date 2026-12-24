@@ -1,0 +1,7 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security vulnerability
+    url: https://github.com/Avarok-Cybersecurity/leafmark/security/advisories/new
+    about: >-
+      Memory unsafety, a panic or unbounded allocation on a crafted PDF. Please report these
+      privately. See SECURITY.md.
