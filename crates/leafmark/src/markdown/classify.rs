@@ -1,0 +1,98 @@
+//! What an output line is: header (A1.5, first span decides), code (A5.1, every visible span
+//! monospaced), list bullet (A4.1/A4.2), a lone bullet glyph (A4.5, dropped) or body text.
+
+use super::chars::{is_bullet, is_py_space};
+use super::headers::{HeaderSource, SpanRef};
+use super::lines::{Piece, SPACE};
+use super::style::{markup, SpanStyle};
+use crate::stext::model::TextPage;
+
+/// The role of a line.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LineKind {
+    /// `#`×level header.
+    Header(u8),
+    /// Monospaced line in a fenced block.
+    Code,
+    /// Monospaced line with `ignore_code`: wrapped in backticks.
+    InlineCode,
+    /// `- ` item; the text starts at char `start` of piece `piece` (indices within the line).
+    Bullet {
+        /// Piece holding the first character after the bullet.
+        piece: u32,
+        /// Character index (into `TextPage::chars`) where the item text starts.
+        start: u32,
+    },
+    /// Nothing to output.
+    Drop,
+    /// Ordinary text.
+    Body,
+}
+
+/// Classification inputs.
+#[derive(Clone, Copy)]
+pub struct Classifier<'a> {
+    /// The page.
+    pub page: &'a TextPage,
+    /// 0-based page number.
+    pub page_number: u32,
+    /// Per-span styles.
+    pub styles: &'a [SpanStyle],
+    /// Header levels.
+    pub headers: &'a (dyn HeaderSource + Sync),
+    /// `ignore_code`.
+    pub ignore_code: bool,
+}
+
+impl Classifier<'_> {
+    /// Classify a line.
+    pub fn classify(&self, pieces: &[Piece]) -> LineKind {
+        let Some(first) = pieces.iter().find(|p| p.span != SPACE) else { return LineKind::Drop };
+        let span = SpanRef { page: self.page, page_number: self.page_number, index: first.span };
+        let level = self.headers.header_level(span);
+        if level > 0 {
+            return LineKind::Header(level.min(6));
+        }
+        if self.all_mono(pieces) {
+            return if self.ignore_code { LineKind::InlineCode } else { LineKind::Code };
+        }
+        self.bullet(pieces).unwrap_or(LineKind::Body)
+    }
+
+    fn all_mono(&self, pieces: &[Piece]) -> bool {
+        pieces.iter().filter(|p| p.span != SPACE && !self.blank(p)).all(|p| self.styles[p.span as usize].markup & markup::MONO != 0)
+    }
+
+    fn blank(&self, p: &Piece) -> bool {
+        self.page.chars[p.start as usize..p.end as usize].iter().all(|c| c.c.is_whitespace())
+    }
+
+    /// A4.1/A4.2/A4.5: the first visible character is a bullet followed by whitespace, or the
+    /// line is that bullet alone. A joining space counts as whitespace.
+    fn bullet(&self, pieces: &[Piece]) -> Option<LineKind> {
+        let page = self.page;
+        let mut it = pieces.iter().enumerate().flat_map(|(pi, p)| {
+            let n = if p.span == SPACE { 1 } else { p.end - p.start };
+            (0..n).map(move |k| {
+                let c = if p.span == SPACE { ' ' } else { page.chars[(p.start + k) as usize].c };
+                (pi, p.start + k, c)
+            })
+        });
+        let (_, _, b) = it.by_ref().find(|&(_, _, c)| !is_py_space(c))?;
+        if !is_bullet(b) {
+            return None;
+        }
+        match it.next() {
+            None => Some(LineKind::Drop),
+            Some((_, _, c)) if !is_py_space(c) => None,
+            Some((pi, ci, _)) => match it.find(|&(_, _, c)| !is_py_space(c)) {
+                None => Some(LineKind::Drop),
+                Some(_) if pieces[pi].span == SPACE => {
+                    let next = pi + 1;
+                    Some(LineKind::Bullet { piece: next as u32, start: pieces[next].start })
+                }
+                Some(_) => Some(LineKind::Bullet { piece: pi as u32, start: ci + 1 }),
+            },
+        }
+    }
+}

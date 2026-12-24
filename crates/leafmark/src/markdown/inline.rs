@@ -1,0 +1,132 @@
+//! Inline markup of one line (A3, A8): runs of equal markup get their markers around the run
+//! text, bold outermost and the link innermost; differing adjacent runs with no whitespace at
+//! the boundary get one space between them (A3.9).
+
+use alloc::string::String;
+
+use super::chars::push_output_char;
+use super::lines::{Piece, SPACE};
+use super::style::{markup, SpanStyle, NO_LINK};
+use crate::stext::model::TextPage;
+use crate::vector::Link;
+
+/// What the renderer reads.
+#[derive(Debug, Clone, Copy)]
+pub struct InlineCtx<'a> {
+    /// The page.
+    pub page: &'a TextPage,
+    /// Per-span styles.
+    pub styles: &'a [SpanStyle],
+    /// The page's links.
+    pub links: &'a [Link],
+    /// `use_glyphs`.
+    pub use_glyphs: bool,
+}
+
+/// Opening markers, outermost first; the closing ones are the same list reversed.
+const MARKERS: [(u8, &str, &str); 6] = [
+    (markup::BOLD, "**", "**"),
+    (markup::ITALIC, "_", "_"),
+    (markup::STRIKE, "~~", "~~"),
+    (markup::UNDERLINE, "<u>", "</u>"),
+    (markup::MONO, "`", "`"),
+    (markup::SUP, "<sup>", "</sup>"),
+];
+
+fn key(ctx: &InlineCtx<'_>, p: &Piece) -> (u8, u32) {
+    let s = ctx.styles[p.span as usize];
+    (s.markup, s.link)
+}
+
+fn push_text(ctx: &InlineCtx<'_>, p: &Piece, out: &mut String) {
+    let unmapped = ctx.styles[p.span as usize].unmapped;
+    for ch in &ctx.page.chars[p.start as usize..p.end as usize] {
+        push_output_char(out, ch.c, unmapped, ctx.use_glyphs);
+    }
+}
+
+fn open(m: u8, link: u32, out: &mut String) {
+    for &(bit, o, _) in &MARKERS {
+        if m & bit != 0 {
+            out.push_str(o);
+        }
+    }
+    if link != NO_LINK {
+        out.push('[');
+    }
+}
+
+fn close(ctx: &InlineCtx<'_>, m: u8, link: u32, out: &mut String) {
+    if link != NO_LINK {
+        out.push_str("](");
+        out.push_str(ctx.links[link as usize].uri.as_deref().unwrap_or(""));
+        out.push(')');
+    }
+    for &(bit, _, c) in MARKERS.iter().rev() {
+        if m & bit != 0 {
+            out.push_str(c);
+        }
+    }
+}
+
+/// Append the line to `out`. `plain` drops all markup (code blocks, A5.1).
+pub fn render_line(ctx: &InlineCtx<'_>, pieces: &[Piece], plain: bool, out: &mut String) {
+    let mut i = 0;
+    let mut prev_key: Option<(u8, u32)> = None;
+    let mut prev_ends_ws = false;
+    while i < pieces.len() {
+        if pieces[i].span == SPACE {
+            out.push(' ');
+            prev_key = None;
+            i += 1;
+            continue;
+        }
+        let k = if plain { (0, NO_LINK) } else { key(ctx, &pieces[i]) };
+        let mut j = i + 1;
+        while j < pieces.len() && pieces[j].span != SPACE && (plain || key(ctx, &pieces[j]) == k) {
+            j += 1;
+        }
+        let run = &pieces[i..j];
+        if run.iter().all(|p| p.start == p.end) {
+            i = j;
+            continue;
+        }
+        if run.iter().all(|p| blank(ctx, p)) {
+            // Whitespace-only runs carry no markup of their own.
+            for p in run {
+                push_text(ctx, p, out);
+            }
+            prev_ends_ws = true;
+            i = j;
+            continue;
+        }
+        let styled = k != (0, NO_LINK);
+        if prev_key.is_some_and(|pk| pk != k) && !prev_ends_ws && starts_with_text(ctx, run) {
+            out.push(' ');
+        }
+        if styled {
+            open(k.0, k.1, out);
+        }
+        let text_start = out.len();
+        for p in run {
+            push_text(ctx, p, out);
+        }
+        prev_ends_ws = out[text_start..].ends_with(' ');
+        if styled {
+            close(ctx, k.0, k.1, out);
+        }
+        prev_key = Some(k);
+        i = j;
+    }
+}
+
+/// A3.9: the run does not start with whitespace.
+fn starts_with_text(ctx: &InlineCtx<'_>, run: &[Piece]) -> bool {
+    run.iter()
+        .find_map(|p| ctx.page.chars[p.start as usize..p.end as usize].first())
+        .is_some_and(|c| !c.c.is_whitespace())
+}
+
+fn blank(ctx: &InlineCtx<'_>, p: &Piece) -> bool {
+    ctx.page.chars[p.start as usize..p.end as usize].iter().all(|c| c.c.is_whitespace())
+}
