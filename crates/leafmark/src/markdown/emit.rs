@@ -50,6 +50,7 @@ struct Writer<'o> {
     pieces: Vec<Piece>,
     in_code: bool,
     last: Last,
+    level: u8,
     prev_block: Option<u32>,
     prev_bottom: f32,
     body_seen: bool,
@@ -89,6 +90,7 @@ impl Emitter<'_> {
             pieces: Vec::new(),
             in_code: false,
             last: Last::Nothing,
+            level: 0,
             prev_block: None,
             prev_bottom: 0.0,
             body_seen: false,
@@ -140,28 +142,14 @@ impl Emitter<'_> {
             let line = &self.lines.lines[li as usize];
             let pieces = &self.lines.pieces[line.pieces.start as usize..line.pieces.end as usize];
             let kind = self.classify.classify(pieces);
-            let mut last_li = li;
+            let last_li = li;
             w.scratch.clear();
             match kind {
                 LineKind::Drop => {
                     li += 1;
                     continue;
                 }
-                LineKind::Header(level) => {
-                    self.text(w, pieces, false);
-                    // A1.7: following lines of the same level in this block join with a space.
-                    while last_li + 1 < block.lines.end {
-                        let next = &self.lines.lines[last_li as usize + 1];
-                        let np = &self.lines.pieces
-                            [next.pieces.start as usize..next.pieces.end as usize];
-                        if self.classify.classify(np) != LineKind::Header(level) {
-                            break;
-                        }
-                        w.scratch.push(' ');
-                        self.text(w, np, false);
-                        last_li += 1;
-                    }
-                }
+                LineKind::Header(_) => self.text(w, pieces, false),
                 LineKind::Bullet { piece, start } => {
                     w.pieces.clear();
                     w.pieces.extend_from_slice(&pieces[piece as usize..]);
@@ -175,7 +163,7 @@ impl Emitter<'_> {
             }
             if !w.scratch.is_empty() {
                 let bottom = self.lines.lines[last_li as usize].bbox.y1;
-                self.write_line(w, kind, b, line.bbox);
+                self.write_line(w, kind, b, line.first);
                 w.prev_bottom = bottom;
                 w.prev_block = Some(b);
                 w.emitted.extend(li..=last_li);
@@ -197,9 +185,20 @@ impl Emitter<'_> {
         let large_gap = bl::large_gap(w.prev_bottom, &bbox);
         match kind {
             LineKind::Header(level) => {
+                // A1.7: a header line right after a header line of the same level (also across
+                // blocks, as the corpus shows) continues it after one space.
+                let continues = w.last == Last::Header && w.level == level && !w.in_code;
+                if continues && w.out.ends_with('\n') && !w.out.ends_with("\n\n") {
+                    w.out.pop();
+                    w.out.push(' ');
+                    w.out.push_str(&w.scratch);
+                    w.out.push('\n');
+                    return;
+                }
                 w.pad(if w.in_code { bl::in_code(new_block) } else { 1 });
                 w.out.push_str(prefix(level));
                 w.last = Last::Header;
+                w.level = level;
             }
             LineKind::Code => {
                 if w.in_code {
@@ -218,7 +217,10 @@ impl Emitter<'_> {
             _ => {
                 w.close_code();
                 let after = matches!(w.last, Last::Header | Last::Fence);
-                let n = bl::body(after, new_block, large_gap && w.body_seen);
+                let mut n = bl::body(after, new_block, large_gap && w.body_seen);
+                if bl::opens_bracket_paragraph(w.scratch.chars().next()) {
+                    n = n.max(2);
+                }
                 w.pad(if matches!(kind, LineKind::Bullet { .. }) {
                     n.max(bl::BEFORE_BULLET)
                 } else {

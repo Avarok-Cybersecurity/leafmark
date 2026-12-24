@@ -14,6 +14,12 @@ pub const AFTER_TABLE: &str = "\n\n\n";
 /// A4.3: a bullet item is preceded by a blank line.
 pub const BEFORE_BULLET: usize = 2;
 
+/// Observed black-box (a one-block probe and the corpus `[16], ByteNet`): a body line starting
+/// with `[` is preceded by a blank line even inside a block; `(`, `{`, `<` are not.
+pub fn opens_bracket_paragraph(first_char: Option<char>) -> bool {
+    first_char == Some('[')
+}
+
 /// A10.2: `(pad, append)` between regions: a column change gives `⏎⏎⏎⏎`, a region stacked
 /// below the previous one `⏎⏎⏎`.
 pub fn between_regions(column_change: bool) -> (usize, &'static str) {

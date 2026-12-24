@@ -28,8 +28,10 @@ pub const SPACE: u32 = u32::MAX;
 pub struct OutLine {
     /// Range into [`PageLines::pieces`].
     pub pieces: Range<u32>,
-    /// Displayed-frame box.
+    /// Displayed-frame box (all visual lines a dehyphenation merged).
     pub bbox: Rect,
+    /// Displayed-frame box of the first visual line (spacing rules measure this one).
+    pub first: Rect,
     /// Index into [`PageLines::blocks`].
     pub block: u32,
     /// Position of the line's first MuPDF line within its block.
@@ -175,6 +177,7 @@ fn push_block(
             out.lines.push(OutLine {
                 pieces: start..end,
                 bbox,
+                first: bbox,
                 block,
                 line_no,
             });

@@ -38,8 +38,9 @@ pub struct Region {
 
 /// The largest vertical gap, in units of line height, inside one region.
 const REGION_GAP_UNITS: f32 = 3.0;
-/// Regions whose tops differ by at most this are side by side (left first).
-const SAME_TOP: f32 = 5.0;
+/// How far, as a fraction of a column item's width, a wider item above may reach past it and
+/// still continue the same region.
+const COLUMN_WIDTH_SLACK: f32 = 0.25;
 
 fn x_overlap(a: &Rect, b: &Rect) -> bool {
     a.x0 < b.x1 && b.x0 < a.x1
@@ -52,6 +53,7 @@ pub fn regions(items: &[Item]) -> Vec<Region> {
         let (ra, rb) = (&items[a].bbox, &items[b].bbox);
         ra.y0.total_cmp(&rb.y0).then(ra.x0.total_cmp(&rb.x0))
     });
+    let in_column: Vec<bool> = items.iter().map(|it| has_side_partner(items, it)).collect();
     let mut regs: Vec<(Region, usize)> = Vec::new();
     for &i in &order {
         let it = &items[i];
@@ -59,6 +61,7 @@ pub fn regions(items: &[Item]) -> Vec<Region> {
             let l = &items[*last];
             x_overlap(&l.bbox, &it.bbox)
                 && it.bbox.y0 - l.bbox.y1 <= REGION_GAP_UNITS * l.unit.max(it.unit)
+                && !(in_column[i] && spans_beyond(&l.bbox, &it.bbox))
         });
         let first = fits.next().map(|(r, _)| r);
         let target = if fits.next().is_some() { None } else { first };
@@ -83,14 +86,28 @@ pub fn regions(items: &[Item]) -> Vec<Region> {
     out
 }
 
-/// One insertion pass: a region starting at (about) the same height as its predecessor but to
-/// its left, without horizontal overlap, moves before it.
+/// Another item sits beside this one: vertical overlap, no horizontal overlap.
+fn has_side_partner(items: &[Item], it: &Item) -> bool {
+    items
+        .iter()
+        .any(|o| o.bbox.y0 < it.bbox.y1 && it.bbox.y0 < o.bbox.y1 && !x_overlap(&o.bbox, &it.bbox))
+}
+
+/// `wide` reaches well past `narrow` on either side (a full-width item above a column): the
+/// column starts its own region rather than continuing the full-width one.
+fn spans_beyond(wide: &Rect, narrow: &Rect) -> bool {
+    let tol = COLUMN_WIDTH_SLACK * narrow.width();
+    wide.x0 < narrow.x0 - tol || wide.x1 > narrow.x1 + tol
+}
+
+/// One insertion pass: a region overlapping its predecessor vertically and lying entirely to its
+/// left moves before it (a left column comes first even when the right one starts higher).
 fn side_by_side_left_first(regs: &mut [Region]) {
     for i in 1..regs.len() {
         let mut j = i;
         while j > 0 {
             let (a, b) = (&regs[j - 1].bbox, &regs[j].bbox);
-            if b.y0 - a.y0 <= SAME_TOP && b.x1 <= a.x0 {
+            if b.y0 < a.y1 && a.y0 < b.y1 && b.x1 <= a.x0 {
                 regs.swap(j - 1, j);
                 j -= 1;
             } else {
@@ -131,16 +148,12 @@ mod tests {
             .iter()
             .map(|g| g.items.iter().map(|&i| items[i].kind).collect())
             .collect();
-        assert_eq!(
-            kinds,
-            [
-                alloc::vec![ItemKind::Block(0), ItemKind::Block(1)],
-                alloc::vec![ItemKind::Block(2)],
-                alloc::vec![ItemKind::Block(3)]
-            ]
-        );
-        assert!(is_column_change(&r[0].bbox, &r[1].bbox));
-        assert!(!is_column_change(&r[1].bbox, &r[2].bbox));
+        let one = |n| alloc::vec![ItemKind::Block(n)];
+        // The columns sit under the full-width header, so each starts its own region.
+        assert_eq!(kinds, [one(0), one(1), one(2), one(3)]);
+        assert!(!is_column_change(&r[0].bbox, &r[1].bbox));
+        assert!(is_column_change(&r[1].bbox, &r[2].bbox));
+        assert!(!is_column_change(&r[2].bbox, &r[3].bbox));
     }
 
     #[test]

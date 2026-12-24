@@ -23,14 +23,14 @@ pub struct InlineCtx<'a> {
     pub use_glyphs: bool,
 }
 
-/// Opening markers, outermost first; the closing ones are the same list reversed.
+/// Opening markers, outermost first (`<sup>_∗_</sup>` on the corpus: superscript outside italic); the closing ones are the same list reversed.
 const MARKERS: [(u8, &str, &str); 6] = [
+    (markup::SUP, "<sup>", "</sup>"),
     (markup::BOLD, "**", "**"),
     (markup::ITALIC, "_", "_"),
     (markup::STRIKE, "~~", "~~"),
     (markup::UNDERLINE, "<u>", "</u>"),
     (markup::MONO, "`", "`"),
-    (markup::SUP, "<sup>", "</sup>"),
 ];
 
 fn key(ctx: &InlineCtx<'_>, p: &Piece) -> (u8, u32) {
@@ -120,7 +120,11 @@ pub fn render_line(
         let core = tmp.trim_matches(' ');
         let lead = tmp.len() - tmp.trim_start_matches(' ').len();
         let trail = tmp.len() - tmp.trim_end_matches(' ').len();
-        if prev_key.is_some_and(|pk| pk != k) && !prev_ends_ws && lead == 0 {
+        if prev_key.is_some_and(|pk| pk != k)
+            && !prev_ends_ws
+            && lead == 0
+            && !(no_space_before(core) && !styled)
+        {
             out.push(' ');
         }
         out.push_str(&tmp[..lead]);
@@ -136,6 +140,13 @@ pub fn render_line(
         prev_key = Some(k);
         i = j;
     }
+}
+
+/// A3.9 exception seen on the corpus (`_ht_, as`, `**z**, the`): no space is inserted before an
+/// unstyled run starting with a comma; `.`, `)`, digits and styled runs (`1 _, ..., xn_`) still
+/// get one. Open choice, see the design note.
+fn no_space_before(text: &str) -> bool {
+    text.starts_with(',')
 }
 
 fn blank(ctx: &InlineCtx<'_>, p: &Piece) -> bool {
