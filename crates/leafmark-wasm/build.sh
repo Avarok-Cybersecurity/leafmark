@@ -38,7 +38,7 @@ for pair in nodejs:node bundler:bundler web:web; do
       --enable-mutable-globals "$dir/leafmark_bg.wasm" -o "$dir/leafmark_bg.wasm"
   fi
 done
-cp "$here/package.json" "$root/LICENSE-MIT" "$root/LICENSE-APACHE" "$out/"
+cp "$here/package.json" "$root/README.md" "$root/LICENSE-MIT" "$root/LICENSE-APACHE" "$out/"
 
 size="$(wc -c < "$out/node/leafmark_bg.wasm" | tr -d ' ')"
 gz="$(gzip -9 -c "$out/node/leafmark_bg.wasm" | wc -c | tr -d ' ')"
