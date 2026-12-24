@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import sys
 import threading
 import time
@@ -85,7 +86,9 @@ def _share_of_time_this_thread_ran(call: "object") -> tuple:
     return count / (rate * elapsed), elapsed, result[0]
 
 
-@pytest.mark.parametrize("threads", [1, None])
+# The parallel case leaves one core free for the measuring thread: with every core busy (None on
+# a 4-core runner) the share falls because of CPU contention, not the GIL.
+@pytest.mark.parametrize("threads", [1, max(2, (os.cpu_count() or 3) - 1)])
 def test_gil_is_released_during_to_markdown(long_path: str, threads: object) -> None:
     with leafmark.open(long_path) as d:
         share, elapsed, md = _share_of_time_this_thread_ran(lambda: leafmark.to_markdown(d, threads=threads))
