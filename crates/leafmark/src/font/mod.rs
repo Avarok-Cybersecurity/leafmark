@@ -15,7 +15,7 @@ use alloc::boxed::Box;
 use alloc::sync::Arc;
 
 /// Fonts keyed by (object number, generation).
-pub type FontCache = crate::cache::Cache<(i32, i32), Font>;
+pub type FontCache = crate::cache::Cache<(u32, i32), Font>;
 use cmap::{EncodingCMap, ToUnicode};
 use uni::{Uni, UniPool};
 

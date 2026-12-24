@@ -207,7 +207,7 @@ impl<'d> Interp<'d> {
             }
             self.form_stack.push(id);
         } else {
-            self.form_stack.push(ObjectIdentifier::new(-1, 0));
+            self.form_stack.push(ObjectIdentifier::new(u32::MAX, 0));
         }
         true
     }

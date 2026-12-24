@@ -135,7 +135,7 @@ pub(super) fn metrics(d: &Desc<'_>, fd: Option<&Dict<'_>>) -> (f32, f32) {
 
 /// Loads a font dictionary. `id` names unnamed Type 3 fonts. Problems found are counted in
 /// `warnings`; a font always results (viewers draw something for broken fonts too).
-pub fn load_font(dict: &Dict<'_>, id: Option<(i32, i32)>, warnings: &mut Vec<String>) -> Font {
+pub fn load_font(dict: &Dict<'_>, id: Option<(u32, i32)>, warnings: &mut Vec<String>) -> Font {
     let subtype = name_str(dict, b"Subtype").unwrap_or_default();
     let base = name_str(dict, b"BaseFont").unwrap_or_default();
     if subtype == "Type0" {

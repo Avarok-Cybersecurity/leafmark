@@ -20,12 +20,12 @@ pub struct Dest {
 }
 
 /// Page object id → index.
-pub struct PageIndex(Vec<((i32, i32), u32)>);
+pub struct PageIndex(Vec<((u32, i32), u32)>);
 
 impl PageIndex {
     /// Builds the index.
     pub fn new(pdf: &Pdf) -> Self {
-        let mut v: Vec<((i32, i32), u32)> = pdf
+        let mut v: Vec<((u32, i32), u32)> = pdf
             .pages()
             .iter()
             .enumerate()

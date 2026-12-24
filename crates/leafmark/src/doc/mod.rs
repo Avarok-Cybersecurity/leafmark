@@ -135,11 +135,24 @@ impl Document {
             };
             (pdf, code)
         } else {
-            let user = open_pdf(&self.data, password).ok();
-            let owner = crypt::owner_to_user(&self.data, &enc, password)
-                .and_then(|u| open_pdf(&self.data, &u).ok());
-            let code = 2 * i32::from(user.is_some()) + 4 * i32::from(owner.is_some());
-            (user.or(owner), code)
+            // The syntax layer opens with either password, so the owner password is recognised
+            // by the user password it decrypts to (Algorithm 7), which also says whether it is
+            // the user password too.
+            let derived = crypt::owner_to_user(&self.data, &enc, password);
+            let owner = derived
+                .as_deref()
+                .and_then(|u| open_pdf(&self.data, u).ok());
+            match owner {
+                Some(pdf) => (
+                    Some(pdf),
+                    4 + 2 * i32::from(derived.as_deref() == Some(password)),
+                ),
+                None => {
+                    let user = open_pdf(&self.data, password).ok();
+                    let code = 2 * i32::from(user.is_some());
+                    (user, code)
+                }
+            }
         };
         let Some(pdf) = pdf else { return 0 };
         self.pdf = Some(pdf);

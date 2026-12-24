@@ -19,7 +19,7 @@ use crate::text_string::decode_text_string;
 
 const MAX_DEPTH: u32 = 32;
 /// Cache key of the root node, which may be a direct dictionary.
-const ROOT: (i32, i32) = (-1, -1);
+const ROOT: (u32, i32) = (u32::MAX, -1);
 
 /// One `/ParentTree` value.
 #[derive(Debug, Clone)]
@@ -37,11 +37,11 @@ enum Entry {
 pub struct Node {
     limits: Option<(i64, i64)>,
     nums: BTreeMap<i64, Entry>,
-    kids: Vec<(i32, i32)>,
+    kids: Vec<(u32, i32)>,
 }
 
 /// The per-document cache of parsed `/ParentTree` nodes.
-pub type ParentCache = Cache<(i32, i32), Node>;
+pub type ParentCache = Cache<(u32, i32), Node>;
 
 fn tree_root<'a>(pdf: &'a Pdf) -> Option<Dict<'a>> {
     let cat = pdf.xref().get::<Dict<'a>>(pdf.xref().root_id())?;
@@ -110,11 +110,11 @@ impl Node {
 struct Lookup<'p> {
     pdf: &'p Pdf,
     cache: &'p ParentCache,
-    seen: BTreeSet<(i32, i32)>,
+    seen: BTreeSet<(u32, i32)>,
 }
 
 impl Lookup<'_> {
-    fn node(&self, id: (i32, i32)) -> Arc<Node> {
+    fn node(&self, id: (u32, i32)) -> Arc<Node> {
         self.cache.get_or_insert(id, || {
             let d = if id == ROOT {
                 tree_root(self.pdf)
@@ -128,7 +128,7 @@ impl Lookup<'_> {
     }
 
     /// The first entry for `key` in tree order, with the node holding it.
-    fn find(&mut self, id: (i32, i32), key: i64, depth: u32) -> Option<((i32, i32), Entry)> {
+    fn find(&mut self, id: (u32, i32), key: i64, depth: u32) -> Option<((u32, i32), Entry)> {
         if depth > MAX_DEPTH || !self.seen.insert(id) {
             return None;
         }
@@ -158,7 +158,7 @@ fn from_array(a: &Array<'_>) -> Vec<Option<String>> {
 }
 
 /// The inline array for `key`, read from the leaf whose value holds direct dictionaries.
-fn direct_value<'a>(pdf: &'a Pdf, leaf: (i32, i32), key: i64) -> Option<Array<'a>> {
+fn direct_value<'a>(pdf: &'a Pdf, leaf: (u32, i32), key: i64) -> Option<Array<'a>> {
     let d = if leaf == ROOT {
         tree_root(pdf)?
     } else {

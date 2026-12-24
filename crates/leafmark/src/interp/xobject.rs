@@ -77,7 +77,7 @@ impl Interp<'_> {
             Some(b"Form") => self.run_form(&s, res, Matrix::IDENTITY),
             Some(b"Image") => {
                 let d = s.dict().clone();
-                self.image(&d, s.obj_id().obj_number as u32);
+                self.image(&d, s.obj_id().obj_number);
             }
             _ => {}
         }
