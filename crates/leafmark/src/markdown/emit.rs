@@ -7,24 +7,14 @@ use alloc::vec::Vec;
 
 use super::blank_lines as bl;
 use super::classify::{Classifier, LineKind};
+use super::columns::{is_column_change, Item, ItemKind};
 use super::headers::prefix;
 use super::inline::{render_line, InlineCtx};
 use super::lines::{PageLines, Piece};
 use super::normalize::push_normalized;
 use super::options::TableOutput;
-use super::regions::{is_column_change, Item, ItemKind, Region};
+use super::writer::{Last, Writer};
 use crate::tables::{self, Table};
-
-/// What was emitted last.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Last {
-    Nothing,
-    Header,
-    Body,
-    Code,
-    Fence,
-    Table,
-}
 
 /// Emission inputs.
 pub struct Emitter<'a> {
@@ -34,54 +24,17 @@ pub struct Emitter<'a> {
     pub classify: Classifier<'a>,
     /// Output lines.
     pub lines: &'a PageLines,
+    /// Line ranges of the column boxes.
+    pub boxes: &'a [core::ops::Range<u32>],
     /// Tables of the page.
     pub tables: &'a [Table],
-    /// Reading-order items.
-    pub items: &'a [Item],
     /// `table_output`.
     pub table_output: TableOutput,
 }
 
-struct Writer<'o> {
-    out: &'o mut String,
-    scratch: String,
-    raw: String,
-    tmp: String,
-    pieces: Vec<Piece>,
-    in_code: bool,
-    last: Last,
-    level: u8,
-    prev_block: Option<u32>,
-    prev_bottom: f32,
-    body_seen: bool,
-    emitted: Vec<u32>,
-}
-
-impl Writer<'_> {
-    /// Make the output end with at least `n` newlines (nothing on an empty page).
-    fn pad(&mut self, n: usize) {
-        if self.out.is_empty() {
-            return;
-        }
-        let have = self.out.len() - self.out.trim_end_matches('\n').len();
-        for _ in have..n {
-            self.out.push('\n');
-        }
-    }
-
-    fn close_code(&mut self) {
-        if self.in_code {
-            self.pad(bl::before_fence_close(self.last == Last::Header));
-            self.out.push_str("```\n");
-            self.in_code = false;
-            self.last = Last::Fence;
-        }
-    }
-}
-
 impl Emitter<'_> {
     /// Emit the page into `out`; returns the emitted line indices in output order.
-    pub fn emit(&self, regions: &[Region], out: &mut String) -> Vec<u32> {
+    pub fn emit(&self, items: &[Item], out: &mut String) -> Vec<u32> {
         let mut w = Writer {
             out,
             scratch: String::new(),
@@ -94,21 +47,25 @@ impl Emitter<'_> {
             prev_block: None,
             prev_bottom: 0.0,
             body_seen: false,
+            indent: 0,
             emitted: Vec::new(),
         };
-        for (n, reg) in regions.iter().enumerate() {
-            if n > 0 {
-                let jump = is_column_change(&regions[n - 1].bbox, &reg.bbox);
+        for (n, it) in items.iter().enumerate() {
+            // A2.5: the page starts with content, also when the first boxes emitted nothing.
+            // A6.8: a table follows the previous item after one blank line, not a separator.
+            let table = matches!(it.kind, ItemKind::Table(_));
+            if n > 0 && !w.out.is_empty() && !table {
+                let jump = is_column_change(&items[n - 1].bbox, &it.bbox);
                 w.pad(bl::between_regions(jump).0);
                 w.out.push_str(bl::between_regions(jump).1);
             }
             w.prev_block = None;
             w.body_seen = false;
-            for &i in &reg.items {
-                match self.items[i].kind {
-                    ItemKind::Block(b) => self.block(&mut w, b),
-                    ItemKind::Table(t) => self.table(&mut w, &self.tables[t as usize]),
+            match it.kind {
+                ItemKind::Column(b) => {
+                    self.column(&mut w, self.boxes[b as usize].clone(), it.bbox.x0)
                 }
+                ItemKind::Table(t) => self.table(&mut w, &self.tables[t as usize]),
             }
             w.close_code();
             w.pad(bl::REGION_END);
@@ -135,13 +92,13 @@ impl Emitter<'_> {
         w.prev_bottom = t.grid.bbox.y1;
     }
 
-    fn block(&self, w: &mut Writer<'_>, b: u32) {
-        let block = &self.lines.blocks[b as usize];
-        let mut li = block.lines.start;
-        while li < block.lines.end {
+    fn column(&self, w: &mut Writer<'_>, lines: core::ops::Range<u32>, x0: f32) {
+        let mut li = lines.start;
+        while li < lines.end {
             let line = &self.lines.lines[li as usize];
             let pieces = &self.lines.pieces[line.pieces.start as usize..line.pieces.end as usize];
             let kind = self.classify.classify(pieces);
+            w.indent = self.classify.indent(line, pieces, x0);
             let last_li = li;
             w.scratch.clear();
             match kind {
@@ -163,9 +120,9 @@ impl Emitter<'_> {
             }
             if !w.scratch.is_empty() {
                 let bottom = self.lines.lines[last_li as usize].bbox.y1;
-                self.write_line(w, kind, b, line.first);
+                self.write_line(w, kind, line.block, line.first);
                 w.prev_bottom = bottom;
-                w.prev_block = Some(b);
+                w.prev_block = Some(line.block);
                 w.emitted.extend(li..=last_li);
             }
             li = last_li + 1;
@@ -176,7 +133,14 @@ impl Emitter<'_> {
     /// one by one, then joined with one space).
     fn text(&self, w: &mut Writer<'_>, pieces: &[Piece], plain: bool) {
         w.raw.clear();
-        render_line(&self.inline, pieces, plain, &mut w.raw, &mut w.tmp);
+        render_line(
+            &self.inline,
+            pieces,
+            plain,
+            w.indent,
+            &mut w.raw,
+            &mut w.tmp,
+        );
         push_normalized(&mut w.scratch, &w.raw);
     }
 
@@ -231,7 +195,11 @@ impl Emitter<'_> {
             }
         }
         match kind {
-            LineKind::Bullet { .. } => w.out.push_str("- "),
+            LineKind::Bullet { .. } => {
+                w.out
+                    .extend(core::iter::repeat_n(' ', w.indent.div_ceil(2)));
+                w.out.push_str("- ");
+            }
             LineKind::InlineCode => w.out.push('`'),
             _ => {}
         }

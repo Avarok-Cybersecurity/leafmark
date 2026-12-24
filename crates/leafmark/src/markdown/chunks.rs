@@ -5,7 +5,7 @@ use alloc::string::String;
 use alloc::vec::Vec;
 
 use super::headers::TocEntry;
-use super::lines::{PageLines, SPACE};
+use super::lines::{PageLines, JOIN, SPACE};
 use crate::geom::Rect;
 use crate::stext::model::{ImageInfo, TextPage};
 
@@ -67,7 +67,7 @@ pub fn words(page: &TextPage, lines: &PageLines, emitted: &[u32]) -> Vec<Word> {
     let mut out = Vec::new();
     for &li in emitted {
         let line = &lines.lines[li as usize];
-        let block_no = lines.blocks[line.block as usize].number;
+        let block_no = line.block;
         let mut word_no = 0;
         let mut cur: Option<Word> = None;
         let flush = |cur: &mut Option<Word>, out: &mut Vec<Word>| {
@@ -78,6 +78,9 @@ pub fn words(page: &TextPage, lines: &PageLines, emitted: &[u32]) -> Vec<Word> {
         for p in &lines.pieces[line.pieces.start as usize..line.pieces.end as usize] {
             if p.span == SPACE {
                 flush(&mut cur, &mut out);
+                continue;
+            }
+            if p.span >= JOIN {
                 continue;
             }
             for ch in &page.chars[p.start as usize..p.end as usize] {

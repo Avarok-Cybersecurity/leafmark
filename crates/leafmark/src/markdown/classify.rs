@@ -3,7 +3,7 @@
 
 use super::chars::{is_bullet, is_py_space};
 use super::headers::{HeaderSource, SpanRef};
-use super::lines::{Piece, SPACE};
+use super::lines::{OutLine, Piece, JOIN, SPACE};
 use super::style::{markup, SpanStyle};
 use crate::stext::model::TextPage;
 
@@ -47,7 +47,17 @@ pub struct Classifier<'a> {
 impl Classifier<'_> {
     /// Classify a line.
     pub fn classify(&self, pieces: &[Piece]) -> LineKind {
-        let Some(first) = pieces.iter().find(|p| p.span != SPACE) else {
+        // Measured: the line's largest run decides its level, a run (touching spans of one
+        // font and flags) counting with its first span's size: `small `(11) + `BIG`(20) is a
+        // header, `BY`(14) + ` J`(20) + `OINTLY`(14) in one font is a level-14 line.
+        let size = |p: &Piece| self.page.spans[p.span as usize].size;
+        let Some(first) = pieces
+            .iter()
+            .enumerate()
+            .filter(|(i, p)| p.span < JOIN && (*i == 0 || pieces[i - 1].span >= JOIN))
+            .map(|(_, p)| p)
+            .reduce(|a, b| if size(b) > size(a) { b } else { a })
+        else {
             return LineKind::Drop;
         };
         let span = SpanRef {
@@ -72,7 +82,7 @@ impl Classifier<'_> {
     fn all_mono(&self, pieces: &[Piece]) -> bool {
         pieces
             .iter()
-            .filter(|p| p.span != SPACE && !self.blank(p))
+            .filter(|p| p.span < JOIN && !self.blank(p))
             .all(|p| self.styles[p.span as usize].markup & markup::MONO != 0)
     }
 
@@ -82,12 +92,33 @@ impl Classifier<'_> {
             .all(|c| c.c.is_whitespace())
     }
 
+    /// Measured: a list marker is preceded by `round(dx / w)` spaces (half to even) in the raw
+    /// line, `dx` the line's offset from its column box and `w` its mean character width (box
+    /// width over the characters of its spans); A2.7's pair pass then halves them.
+    pub fn indent(&self, line: &OutLine, pieces: &[Piece], box_x0: f32) -> usize {
+        let chars: u32 = pieces
+            .iter()
+            .take_while(|p| p.span != JOIN)
+            .filter(|p| p.span < JOIN)
+            .map(|p| p.end - p.start)
+            .sum();
+        let (dx, width) = (line.first.x0 - box_x0, line.first.width());
+        if chars == 0 || width <= 0.0 || dx <= 0.0 {
+            return 0;
+        }
+        libm::rintf(dx / (width / chars as f32)) as usize
+    }
+
     /// A4.1/A4.2/A4.5: the first visible character is a bullet followed by whitespace, or the
     /// line is that bullet alone. A joining space counts as whitespace.
     fn bullet(&self, pieces: &[Piece]) -> Option<LineKind> {
         let page = self.page;
         let mut it = pieces.iter().enumerate().flat_map(|(pi, p)| {
-            let n = if p.span == SPACE { 1 } else { p.end - p.start };
+            let n = match p.span {
+                SPACE => 1,
+                s if s >= JOIN => 0,
+                _ => p.end - p.start,
+            };
             (0..n).map(move |k| {
                 let c = if p.span == SPACE {
                     ' '

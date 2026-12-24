@@ -2,10 +2,11 @@
 
 mod support;
 
-use leafmark::api::{identify_headers, locate_span, markdown_toc, span_text, toc_header_level};
+use leafmark::api::{identify_headers, locate_span, span_text, toc_header_level};
+use leafmark::doc::TocDest;
 use leafmark::exec::Sequential;
 use leafmark::markdown::{PageSelection, TocEntry, TocHeaders};
-use leafmark::{ExtractOptions, Mode};
+use leafmark::Mode;
 
 const TWO_SIZES: &str = "BT /F1 24 Tf 72 720 Td (Big Title) Tj ET\n\
      BT /F1 11 Tf 72 690 Td (body text that is long enough to be the body size) Tj ET\n\
@@ -40,6 +41,14 @@ fn toc_header_level_matches_titles_on_their_page() {
         level: 2,
         title: "Big  Title".into(),
         page: 1,
+        dest: TocDest {
+            kind: 1,
+            xref: 0,
+            page: 0,
+            to: None,
+            zoom: 0.0,
+            named: None,
+        },
     }];
     let h = TocHeaders::new(&toc);
     assert_eq!(toc_header_level(&h, 0, " Big Title "), 2);
@@ -64,11 +73,4 @@ fn locate_span_finds_block_line_and_direction() {
     assert!(block.bbox.y1 >= page.spans[last as usize].bbox.y1 - 0.01);
     assert_eq!(span_text(&page, &page.spans[0]), "Big Title");
     assert!(locate_span(&page, last + 1).is_none());
-}
-
-#[test]
-fn markdown_toc_is_empty_without_an_outline() {
-    let doc = support::open(support::Page::new(TWO_SIZES).bytes());
-    assert!(markdown_toc(&doc).unwrap().is_empty());
-    let _ = ExtractOptions::for_mode(Mode::Text);
 }

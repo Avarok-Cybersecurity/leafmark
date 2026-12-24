@@ -1,6 +1,8 @@
 //! Rules calibrated from black-box probes and the corpus (see docs/design/11-markdown.md).
 mod page_builder;
 
+use leafmark::markdown::{Options, PageInput};
+use leafmark::stext::model::TextPage;
 use page_builder::*;
 
 fn one_line(spans: &[S]) -> String {
@@ -70,26 +72,38 @@ fn header_lines_of_one_level_join_across_blocks() {
     );
 }
 
+fn column_boxes(page: TextPage) -> Vec<leafmark::geom::Rect> {
+    let input = PageInput {
+        number: 0,
+        rotation: 0,
+        text: &page,
+        drawings: &[],
+        links: &[],
+        images: &[],
+    };
+    let o = Options::default().resolve().expect("options");
+    leafmark::markdown::page_column_boxes(&input, &o)
+}
+
+/// Measured (sp800-53's running header ends in a wide run of spaces): blank spans widen the
+/// column finder's block box, while a block of only blank characters (a NUL glyph,
+/// bahdanau p2) is no box at all.
 #[test]
-fn left_column_first_even_when_the_right_column_starts_higher() {
-    let mut b = PageBuilder::new(612.0, 792.0);
-    b.text(
-        150.0,
-        60.0,
-        "A Title Spanning Both Columns Of The Page Here",
-        11.0,
+fn blank_spans_widen_a_block_box_and_a_blank_block_is_none() {
+    let page = |tail: &str, nul: bool| {
+        let mut b = PageBuilder::new(612.0, 792.0);
+        b.line(72.0, 80.0, &[s("Head", 11.0), s(tail, 11.0)]);
+        if nul {
+            b.block().text(300.0, 200.0, "\u{0}", 11.0);
+        }
+        b.finish()
+    };
+    let with_tail = column_boxes(page("          ", true));
+    assert_eq!(with_tail.len(), 1, "{with_tail:?}");
+    // Negative control: without the blank tail the box ends at the word.
+    let without = column_boxes(page("", false));
+    assert!(
+        with_tail[0].x1 > without[0].x1 + 20.0,
+        "{with_tail:?} {without:?}"
     );
-    b.block();
-    for k in 0..5 {
-        b.text(320.0, 100.0 + 14.0 * k as f32, &format!("right {k}"), 11.0);
-    }
-    b.block().text(72.0, 150.0, "Abstract", 11.0);
-    b.block();
-    for k in 0..3 {
-        b.text(72.0, 170.0 + 14.0 * k as f32, &format!("left {k}"), 11.0);
-    }
-    let out = md(b.finish());
-    let (l, r) = (out.find("left 0").unwrap(), out.find("right 0").unwrap());
-    assert!(out.starts_with("A Title"), "{out:?}");
-    assert!(out.find("Abstract").unwrap() < r && l < r, "{out:?}");
 }

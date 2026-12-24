@@ -8,12 +8,15 @@ mod blank_lines;
 pub(crate) mod chars;
 mod chunks;
 mod classify;
+mod columns;
 mod emit;
 mod error;
 mod frame;
 mod graphics;
 mod headers;
 mod inline;
+mod layout;
+mod line_source;
 mod lines;
 mod normalize;
 mod option_kinds;
@@ -21,9 +24,9 @@ mod options;
 mod page;
 mod pages;
 mod presentation;
-mod regions;
 mod style;
 mod visibility;
+mod writer;
 
 #[cfg(feature = "parallel")]
 pub use crate::exec::Rayon;
@@ -33,6 +36,7 @@ pub use error::Error;
 pub use headers::{
     prefix, HeaderSource, IdentifyHeaders, NoHeaders, SizeHistogram, SpanRef, TocEntry, TocHeaders,
 };
+pub use layout::page_column_boxes;
 pub use options::{HdrInfo, Margins, Options, PageSelection, TableOutput, TableStrategy};
 pub use page::{render_page, PageInput, PageOutput};
 pub use pages::resolve_pages;
@@ -133,7 +137,7 @@ pub fn to_page_chunks<E: Executor>(
                 toc_items: doc
                     .toc
                     .iter()
-                    .filter(|e| e.page == i64::from(pno) + 1)
+                    .filter(|e| i64::from(e.page) == i64::from(pno) + 1)
                     .cloned()
                     .collect(),
                 tables: out.tables,

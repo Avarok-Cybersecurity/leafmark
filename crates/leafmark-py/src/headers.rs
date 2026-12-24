@@ -188,7 +188,7 @@ impl TocHeaders {
     fn new(py: Python<'_>, doc: &Bound<'_, PyAny>) -> PyResult<Self> {
         let (d, _) = crate::markdown::resolve_doc(py, doc)?;
         let h = d.get().handle()?;
-        let toc = api::markdown_toc(&*read(&h)?).map_err(|e| doc_error(&e))?;
+        let toc = read(&h)?.toc().map_err(|e| doc_error(&e))?;
         Ok(Self {
             inner: Arc::new(markdown::TocHeaders::new(&toc)),
             toc,
@@ -204,7 +204,7 @@ impl TocHeaders {
                 py,
                 i64::from(e.level),
                 &e.title,
-                e.page,
+                i64::from(e.page),
             )?)?;
         }
         Ok(out)

@@ -1,7 +1,9 @@
 //! `leafmark-dump`: prints `text`/`words`/`blocks`/`dict` for a PDF, or times extraction.
 //!
-//! Usage: `leafmark-dump FILE [--mode text|words|blocks|dict|rawdict|meta|toc] [--pages 0,1]
+//! Usage: `leafmark-dump FILE [--mode text|words|blocks|dict|rawdict|meta|toc|md|chunks|columns] [--pages 0,1]
 //! [--flags N] [--bench N] [--threads 1|all]`
+
+mod md;
 
 use std::sync::Arc;
 use std::time::Instant;
@@ -102,6 +104,20 @@ fn main() -> Result<(), String> {
         "meta" => {
             println!("{:?}", doc.metadata());
             return Ok(());
+        }
+        "md" | "chunks" | "columns" => {
+            let run = md::MdRun {
+                bytes: &bytes,
+                chunks: a.mode == "chunks",
+                pages: a.pages.as_deref(),
+                bench: a.bench,
+                parallel: a.parallel,
+            };
+            return if a.mode == "columns" {
+                md::columns(&run)
+            } else {
+                md::run(&run)
+            };
         }
         "toc" => {
             for e in doc.toc().map_err(|e| e.to_string())? {

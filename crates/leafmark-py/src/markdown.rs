@@ -58,7 +58,12 @@ fn chunk_dict<'py>(
     d.set_item("metadata", m)?;
     let toc = PyList::empty(py);
     for e in &c.toc_items {
-        toc.append(toc_entry(py, i64::from(e.level), &e.title, e.page)?)?;
+        toc.append(toc_entry(
+            py,
+            i64::from(e.level),
+            &e.title,
+            i64::from(e.page),
+        )?)?;
     }
     d.set_item("toc_items", toc)?;
     let tables = PyList::empty(py);

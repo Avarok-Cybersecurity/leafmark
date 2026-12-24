@@ -77,7 +77,10 @@ fn a6_11_disabled_tables_leave_the_text() {
     ] {
         let out = md_with(&[simple()], &o);
         assert!(!out.contains("|---|"), "{out:?}");
-        assert!(out.contains("Apple 3 1.20"), "{out:?}");
+        // A6.11: text sitting on a rule may come out underlined (the rule 6 pt below the
+        // baseline is within twice the descender).
+        let plain = out.replace("<u>", "").replace("</u>", "");
+        assert!(plain.contains("Apple 3 1.20"), "{out:?}");
     }
 }
 

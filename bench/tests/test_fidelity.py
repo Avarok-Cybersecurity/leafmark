@@ -43,3 +43,9 @@ def test_page_count_mismatch_fails_fast():
 
 def test_completely_different_text_scores_low():
     assert char_similarity("abcdefgh", "zyxwvuts") < 0.2
+
+
+def test_table_counts_match_per_page():
+    t = "|a|\n|---|\n|1|\n"
+    s = score([t, t + "\nx\n\n" + t, ""], [t + "\nx\n\n" + t, t, t])
+    assert (s["tables_ref"], s["tables_ours"], s["tables_matched"]) == (3, 4, 2)

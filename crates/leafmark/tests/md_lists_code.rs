@@ -150,3 +150,33 @@ fn a5_5_ignore_code_wraps_each_mono_line_inline() {
         "{out:?}"
     );
 }
+
+/// Measured: a list marker is indented by its line's offset from the column box in mean
+/// character widths, halved by A2.7's pair pass; a later span starting with a bullet becomes a
+/// marker at the same indent (gpt3's `**2D+** – The model`).
+#[test]
+fn list_markers_are_indented_by_the_line_offset() {
+    let page = |x: f32| {
+        let mut b = PageBuilder::new(612.0, 792.0);
+        b.text(
+            72.0,
+            100.0,
+            "An anchor paragraph wide enough to set the column edge",
+            11.0,
+        );
+        b.block().text(x, 130.0, "\u{2022} item", 11.0);
+        b.block().line(
+            x,
+            160.0,
+            &[s("term", 11.0).bold(), s("\u{2022} meaning", 11.0).gap(6.0)],
+        );
+        md(b.finish())
+    };
+    let out = page(110.0);
+    assert!(out.contains("\n\n    - item\n"), "{out:?}");
+    assert!(out.contains("\n**term**    - meaning\n"), "{out:?}");
+    // Negative control: at the column edge there is no indent.
+    let out = page(72.0);
+    assert!(out.contains("\n\n- item\n"), "{out:?}");
+    assert!(out.contains("\n**term** - meaning\n"), "{out:?}");
+}

@@ -59,17 +59,52 @@ fn a1_1_whole_document_is_scanned_even_for_a_page_subset() {
 }
 
 #[test]
-fn a1_5_first_span_decides_the_level() {
+/// Measured against the reference (spec 02 A1.5 said "first span"): the line's largest run
+/// decides, so `small `(11) + `BIG`(20) is a header too. A line of body-size spans is not.
+fn a1_5_largest_run_decides_the_level() {
     let mut b = PageBuilder::new(612.0, 792.0);
-    b.line(72.0, 80.0, &[s("small ", 11.0), s("BIG", 20.0)]);
+    b.line(72.0, 80.0, &[s("small ", 11.0), s("BIG", 20.0).gap(5.0)]);
     b.block()
         .line(72.0, 140.0, &[s("BIG2 ", 20.0), s("small2", 11.0)]);
     b.block()
         .text(72.0, 200.0, FOX, 11.0)
         .text(72.0, 214.0, FOX, 11.0);
     let out = md(b.finish());
-    assert!(out.starts_with("small BIG\n"), "{out:?}");
-    assert!(out.contains("\n# BIG2 small2\n"), "{out:?}");
+    // Both lines are level 1, so they join (A1.7), as `mid BIG` + `BIG` did in the probe.
+    assert!(out.starts_with("# small BIG BIG2 small2\n"), "{out:?}");
+    assert!(!out.contains("# The"), "{out:?}");
+}
+
+/// A run of touching spans in one font counts with its first span's size (bahdanau's small-caps
+/// title: `BY`(13.8) + ` J`(17.2) + `OINTLY`(13.8) is a `###` line).
+#[test]
+fn a1_5_a_run_counts_with_its_first_span_size() {
+    let small_caps = |j_bold: bool| {
+        let mut b = PageBuilder::new(612.0, 792.0);
+        b.line(
+            72.0,
+            80.0,
+            &[
+                s("BY", 14.0),
+                if j_bold {
+                    s("J", 20.0).bold()
+                } else {
+                    s("J", 20.0).font("CMR17")
+                },
+                s("OINTLY", 14.0),
+            ],
+        );
+        b.block().text(72.0, 140.0, "Big", 20.0);
+        b.block()
+            .text(72.0, 200.0, FOX, 11.0)
+            .text(72.0, 214.0, FOX, 11.0);
+        md(b.finish())
+    };
+    // Fonts may differ inside a run; equal flags is what joins touching spans.
+    assert!(small_caps(false).starts_with("## BYJOINTLY\n"));
+    // Negative control: with other flags the 20 pt `J` is a run of its own and decides.
+    let out = small_caps(true);
+    assert!(out.starts_with("# BY"), "{out:?}");
 }
 
 #[test]
@@ -144,6 +179,7 @@ fn a1_9_custom_header_source() {
 
 #[test]
 fn a1_10_toc_headers() {
+    use leafmark::doc::TocDest;
     use leafmark::markdown::{to_markdown, DocumentInput, PageInput, Sequential, TocEntry};
     let page = headings_page();
     let inputs = [PageInput {
@@ -158,6 +194,14 @@ fn a1_10_toc_headers() {
         level: 2,
         title: "Sub Size 14".into(),
         page: 1,
+        dest: TocDest {
+            kind: 1,
+            xref: 0,
+            page: 0,
+            to: None,
+            zoom: 0.0,
+            named: None,
+        },
     }];
     let o = Options {
         hdr_info: HdrInfo::Toc,

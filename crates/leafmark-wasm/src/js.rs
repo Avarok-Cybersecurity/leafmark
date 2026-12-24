@@ -30,11 +30,11 @@ pub fn numbers(v: &[f32]) -> Array {
 }
 
 /// `[level, title, page]` outline entry.
-pub fn toc_entry(level: u8, title: &str, page: i64) -> Array {
+pub fn toc_entry(level: u32, title: &str, page: i32) -> Array {
     let a = Array::new();
     a.push(&JsValue::from(level));
     a.push(&JsValue::from_str(title));
-    a.push(&JsValue::from_f64(page as f64));
+    a.push(&JsValue::from(page));
     a
 }
 

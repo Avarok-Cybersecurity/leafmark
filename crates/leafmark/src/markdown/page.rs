@@ -5,19 +5,16 @@ use alloc::vec::Vec;
 
 use super::chunks::{words, TableInfo, Word};
 use super::classify::Classifier;
+use super::columns::{reading_order, Item, ItemKind};
 use super::emit::Emitter;
-use super::frame::Frame;
-use super::graphics::{background_color, graphics_clusters, image_areas};
+use super::graphics::graphics_clusters;
 use super::headers::HeaderSource;
 use super::inline::InlineCtx;
-use super::lines::build_lines;
-use super::options::{Options, TableStrategy};
-use super::regions::{regions, Item, ItemKind};
-use super::style::{decoration_rules, span_styles};
-use super::visibility::{alpha_visible, dedupe_fake_bold, keep_mask, VisibilityRules};
+use super::layout::layout;
+use super::lines::{box_lines, PageLines, Scratch};
+use super::options::Options;
 use crate::geom::Rect;
 use crate::stext::model::{ImageInfo, TextPage};
-use crate::tables::{find_tables, Table, TableSettings};
 use crate::vector::{Drawing, Link};
 
 /// Everything the Markdown pass needs from one page.
@@ -50,31 +47,6 @@ pub struct PageOutput {
     pub words: Vec<Word>,
 }
 
-fn find_page_tables(
-    p: &PageInput<'_>,
-    o: &Options,
-    drawings: &[&Drawing],
-    bg: Option<u32>,
-) -> Vec<Table> {
-    let strict = match o.table_strategy {
-        TableStrategy::Disabled => return Vec::new(),
-        TableStrategy::LinesStrict => true,
-        TableStrategy::Lines => false,
-    };
-    let page = p.text;
-    let keep = |i: u32| {
-        let s = &page.spans[i as usize];
-        alpha_visible(s.alpha, s.char_flags, o.ignore_alpha) && bg != Some(s.color)
-    };
-    find_tables(
-        page,
-        drawings.iter().copied(),
-        &TableSettings::new(strict),
-        &keep,
-        o.use_glyphs,
-    )
-}
-
 /// Render one page with resolved options ([`Options::resolve`]).
 pub fn render_page(
     p: &PageInput<'_>,
@@ -82,74 +54,37 @@ pub fn render_page(
     o: &Options,
 ) -> PageOutput {
     let page = p.text;
-    let frame = Frame::new(page.width, page.height, p.rotation);
-    let unrotated = Rect::new(0.0, 0.0, page.width, page.height);
-    let all: &[Drawing] = if o.vectors_enabled(p.drawings.len()) {
-        p.drawings
-    } else {
-        &[]
-    };
-    let bg = if o.detect_bg_color {
-        background_color(all, &unrotated)
-    } else {
-        None
-    };
-    let in_bg = |d: &Drawing| bg.is_some() && d.fill == bg && d.stroke.is_none();
-    let drawings: Vec<&Drawing> = all.iter().filter(|d| !in_bg(d)).collect();
-
-    let tables = find_page_tables(p, o, &drawings, bg);
-    let mut exclusions: Vec<Rect> = tables.iter().map(|t| t.grid.bbox).collect();
-    exclusions.extend(tables.iter().filter_map(|t| t.header.bbox));
-    if !o.ignore_images {
-        exclusions.extend(image_areas(p.images, &unrotated, o.image_size_limit));
-    }
-    let pr = frame.page_rect();
-    let m = o.margins;
-    let clip = Rect::new(
-        pr.x0 + m.left,
-        pr.y0 + m.top,
-        pr.x1 - m.right,
-        pr.y1 - m.bottom,
-    );
-    let rules = VisibilityRules {
-        frame,
-        clip,
-        background: bg,
-        ignore_alpha: o.ignore_alpha,
-        exclusions: &exclusions,
-    };
-    let mut keep = keep_mask(page, &rules);
-    let fake_bold = dedupe_fake_bold(page, &mut keep);
-    let hrules = decoration_rules(drawings.iter().copied());
-    let styles = span_styles(page, &fake_bold, &hrules, p.links);
-    let lines = build_lines(page, &frame, &keep);
-
-    let mut items: Vec<Item> = lines
-        .blocks
+    let lay = layout(p, o);
+    let (frame, tables, styles, boxes) = (lay.frame, &lay.tables, &lay.styles, &lay.boxes);
+    let mut lines = PageLines::default();
+    let mut scratch = Scratch::default();
+    let box_ranges: Vec<_> = boxes
+        .iter()
+        .map(|b| box_lines(page, &lay.src, b, &mut lines, &mut scratch))
+        .collect();
+    let mut items: Vec<Item> = boxes
         .iter()
         .enumerate()
         .map(|(i, b)| Item {
-            bbox: b.bbox,
-            unit: lines.lines[b.lines.start as usize].bbox.height(),
-            kind: ItemKind::Block(i as u32),
+            bbox: *b,
+            kind: ItemKind::Column(i as u32),
         })
         .collect();
     items.extend(tables.iter().enumerate().map(|(i, t)| Item {
         bbox: frame.rect(&t.grid.bbox),
-        unit: t.grid.ys[1] - t.grid.ys[0],
         kind: ItemKind::Table(i as u32),
     }));
-    let regs = regions(&items);
+    reading_order(&mut items);
     let inline = InlineCtx {
         page,
-        styles: &styles,
+        styles,
         links: p.links,
         use_glyphs: o.use_glyphs,
     };
     let classify = Classifier {
         page,
         page_number: p.number,
-        styles: &styles,
+        styles,
         headers,
         ignore_code: o.ignore_code,
     };
@@ -157,17 +92,19 @@ pub fn render_page(
         inline,
         classify,
         lines: &lines,
-        tables: &tables,
-        items: &items,
+        boxes: &box_ranges,
+        tables,
         table_output: o.table_output,
     };
     let mut text = String::with_capacity(page.chars.len() + page.lines.len() * 4);
-    let emitted = emitter.emit(&regs, &mut text);
+    let emitted = emitter.emit(&items, &mut text);
 
-    let table_boxes: Vec<Rect> = tables.iter().map(|t| t.grid.bbox).collect();
     let skip = |i: usize| {
-        let d = &all[i];
-        in_bg(d) || table_boxes.iter().any(|t| !d.bbox.intersect(t).is_empty())
+        let d = &lay.all[i];
+        lay.in_bg(d)
+            || tables
+                .iter()
+                .any(|t| !d.bbox.intersect(&t.grid.bbox).is_empty())
     };
     PageOutput {
         text,
@@ -179,7 +116,7 @@ pub fn render_page(
                 columns: t.grid.col_count(),
             })
             .collect(),
-        graphics: graphics_clusters(all, &unrotated, o.image_size_limit, &skip),
+        graphics: graphics_clusters(lay.all, &lay.unrotated, o.image_size_limit, &skip),
         words: if o.extract_words {
             words(page, &lines, &emitted)
         } else {

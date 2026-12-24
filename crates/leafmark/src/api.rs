@@ -50,19 +50,6 @@ pub fn identify_headers<E: Executor>(
     ))
 }
 
-/// The document outline as the Markdown layer reads it (`TocHeaders(doc)`, `toc_items`).
-pub fn markdown_toc(doc: &Document) -> Result<Vec<markdown::TocEntry>, crate::Error> {
-    Ok(doc
-        .toc()?
-        .into_iter()
-        .map(|t| markdown::TocEntry {
-            level: u8::try_from(t.level).unwrap_or(u8::MAX),
-            title: t.title,
-            page: i64::from(t.page),
-        })
-        .collect())
-}
-
 /// `TocHeaders.get_header_id(span, page)` for a span given only by its text: the level the
 /// outline assigns to `text` on 0-based page `page` (0 = body).
 pub fn toc_header_level(headers: &TocHeaders, page: u32, text: &str) -> u8 {

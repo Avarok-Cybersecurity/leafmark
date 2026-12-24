@@ -4,8 +4,8 @@
 
 use alloc::string::String;
 
-use super::chars::push_output_char;
-use super::lines::{Piece, SPACE};
+use super::chars::{is_bullet, push_output_char};
+use super::lines::{Piece, JOIN, SPACE};
 use super::style::{markup, SpanStyle, NO_LINK};
 use crate::stext::model::TextPage;
 use crate::vector::Link;
@@ -70,21 +70,23 @@ fn close(ctx: &InlineCtx<'_>, m: u8, link: u32, out: &mut String) {
 }
 
 /// Append the line to `out`. `plain` drops all markup (code blocks, A5.1).
-/// `tmp` is a reusable buffer.
+/// `tmp` is a reusable buffer. Each run (the pieces between two markers) carries the markup of
+/// its first piece; a [`SPACE`] marker becomes one space unless whitespace is already there
+/// (A3.9, measured: also between runs of equal markup), a [`JOIN`] marker nothing.
 pub fn render_line(
     ctx: &InlineCtx<'_>,
     pieces: &[Piece],
     plain: bool,
+    indent: usize,
     out: &mut String,
     tmp: &mut String,
 ) {
     let mut i = 0;
-    let mut prev_key: Option<(u8, u32)> = None;
-    let mut prev_ends_ws = false;
+    let mut gap = false;
+    let mut prev_ends_ws = true;
     while i < pieces.len() {
-        if pieces[i].span == SPACE {
-            out.push(' ');
-            prev_key = None;
+        if pieces[i].span >= JOIN {
+            gap |= pieces[i].span == SPACE;
             i += 1;
             continue;
         }
@@ -94,40 +96,42 @@ pub fn render_line(
             key(ctx, &pieces[i])
         };
         let mut j = i + 1;
-        while j < pieces.len() && pieces[j].span != SPACE && (plain || key(ctx, &pieces[j]) == k) {
+        while j < pieces.len() && pieces[j].span < JOIN {
             j += 1;
         }
         let run = &pieces[i..j];
-        if run.iter().all(|p| p.start == p.end) {
-            i = j;
-            continue;
-        }
-        if run.iter().all(|p| blank(ctx, p)) {
-            // Whitespace-only runs carry no markup of their own.
-            for p in run {
-                push_text(ctx, p, out);
-            }
-            prev_ends_ws = true;
-            i = j;
-            continue;
-        }
-        let styled = k != (0, NO_LINK);
+        i = j;
         tmp.clear();
         for p in run {
             push_text(ctx, p, tmp);
         }
+        if tmp.is_empty() {
+            continue;
+        }
+        let styled = k != (0, NO_LINK);
         // A3.10: markers wrap the text; whitespace at the run's ends stays outside them.
-        let core = tmp.trim_matches(' ');
+        let mut core = tmp.trim_matches(' ');
+        let mid_bullet = !out.is_empty() && starts_with_bullet(core);
+        if mid_bullet {
+            core = core[core.chars().next().map_or(0, char::len_utf8)..].trim_start_matches(' ');
+        }
         let lead = tmp.len() - tmp.trim_start_matches(' ').len();
         let trail = tmp.len() - tmp.trim_end_matches(' ').len();
-        if prev_key.is_some_and(|pk| pk != k)
-            && !prev_ends_ws
-            && lead == 0
-            && !(no_space_before(core) && !styled)
-        {
+        if core.is_empty() {
+            out.push_str(tmp);
+            prev_ends_ws = true;
+            gap = false;
+            continue;
+        }
+        if gap && !prev_ends_ws && lead == 0 && !(no_space_before(core) && !styled) {
             out.push(' ');
         }
+        gap = false;
         out.push_str(&tmp[..lead]);
+        if mid_bullet {
+            out.extend(::core::iter::repeat_n(' ', indent));
+            out.push_str("- ");
+        }
         if styled {
             open(k.0, k.1, out);
         }
@@ -137,9 +141,14 @@ pub fn render_line(
         }
         out.push_str(&tmp[tmp.len() - trail..]);
         prev_ends_ws = trail > 0;
-        prev_key = Some(k);
-        i = j;
     }
+}
+
+/// Measured: a run later in a line that starts with a bullet and a space becomes a list marker
+/// at the line's indent (gpt3's `**2D+** – The model` → `**2D+**     - The model`).
+fn starts_with_bullet(core: &str) -> bool {
+    let mut c = core.chars();
+    c.next().is_some_and(is_bullet) && c.next() == Some(' ')
 }
 
 /// A3.9 exception seen on the corpus (`_ht_, as`, `**z**, the`): no space is inserted before an
@@ -147,10 +156,4 @@ pub fn render_line(
 /// get one. Open choice, see the design note.
 fn no_space_before(text: &str) -> bool {
     text.starts_with(',')
-}
-
-fn blank(ctx: &InlineCtx<'_>, p: &Piece) -> bool {
-    ctx.page.chars[p.start as usize..p.end as usize]
-        .iter()
-        .all(|c| c.c.is_whitespace())
 }
