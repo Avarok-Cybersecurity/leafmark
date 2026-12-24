@@ -7,17 +7,16 @@ use std::collections::HashMap;
 use std::sync::{Arc, Mutex, OnceLock};
 
 use leafmark::exec::{Executor, Sequential};
+use leafmark::pool::Pool;
 use pyo3::exceptions::{PyRuntimeError, PyValueError};
 use pyo3::prelude::*;
-use rayon::prelude::*;
-use rayon::ThreadPool;
 
 /// How one call schedules its pages.
 pub enum Exec {
     /// `threads=1`.
     Sequential,
     /// A dedicated pool.
-    Pool(Arc<ThreadPool>),
+    Pool(Arc<Pool>),
 }
 
 impl Executor for Exec {
@@ -28,13 +27,13 @@ impl Executor for Exec {
     {
         match self {
             Exec::Sequential => Sequential.map_pages(n, f),
-            Exec::Pool(p) => p.install(|| (0..n).into_par_iter().map(f).collect()),
+            Exec::Pool(p) => p.map_pages(n, f),
         }
     }
 }
 
-fn pools() -> &'static Mutex<HashMap<usize, Arc<ThreadPool>>> {
-    static POOLS: OnceLock<Mutex<HashMap<usize, Arc<ThreadPool>>>> = OnceLock::new();
+fn pools() -> &'static Mutex<HashMap<usize, Arc<Pool>>> {
+    static POOLS: OnceLock<Mutex<HashMap<usize, Arc<Pool>>>> = OnceLock::new();
     POOLS.get_or_init(|| Mutex::new(HashMap::new()))
 }
 
@@ -59,10 +58,7 @@ pub fn for_threads(threads: Option<usize>) -> PyResult<Exec> {
     if let Some(p) = map.get(&n) {
         return Ok(Exec::Pool(Arc::clone(p)));
     }
-    let pool = rayon::ThreadPoolBuilder::new()
-        .num_threads(n)
-        .thread_name(|i| format!("leafmark-{i}"))
-        .build()
+    let pool = Pool::new(n)
         .map_err(|e| PyRuntimeError::new_err(format!("cannot start {n} threads: {e}")))?;
     let pool = Arc::new(pool);
     map.insert(n, Arc::clone(&pool));
