@@ -15,7 +15,7 @@ categories = ["text-processing", "parser-implementations", "wasm", "no-std"]
 
 [features]
 default = ["std", "parallel"]
-std = ["hayro-syntax/std", "ttf-parser/std"]
+std = ["hayro-syntax/std", "read-fonts/std"]
 parallel = ["std", "dep:rayon"]
 # Inflate with zlib-rs (through hayro-syntax's `unsafe` feature; leafmark itself stays
 # `forbid(unsafe_code)`).
@@ -25,7 +25,7 @@ cli = ["std"]
 
 [dependencies]
 hayro-syntax = { version = "0.8", default-features = false }
-ttf-parser = { version = "0.25", default-features = false, features = ["opentype-layout", "glyph-names", "no-std-float"] }
+read-fonts = { version = "0.47", default-features = false, features = ["libm"] }
 # Float functions (sqrt, atan2, round) in no_std builds.
 libm = "0.2"
 # Substring search over whole files (trailer and object scans).
