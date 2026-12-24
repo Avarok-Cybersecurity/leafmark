@@ -46,12 +46,22 @@ impl Rect {
 
     /// The smallest rectangle containing both.
     pub fn union(&self, o: &Rect) -> Rect {
-        Rect::new(self.x0.min(o.x0), self.y0.min(o.y0), self.x1.max(o.x1), self.y1.max(o.y1))
+        Rect::new(
+            self.x0.min(o.x0),
+            self.y0.min(o.y0),
+            self.x1.max(o.x1),
+            self.y1.max(o.y1),
+        )
     }
 
     /// The overlap of both (possibly empty).
     pub fn intersect(&self, o: &Rect) -> Rect {
-        Rect::new(self.x0.max(o.x0), self.y0.max(o.y0), self.x1.min(o.x1), self.y1.min(o.y1))
+        Rect::new(
+            self.x0.max(o.x0),
+            self.y0.max(o.y0),
+            self.x1.min(o.x1),
+            self.y1.min(o.y1),
+        )
     }
 }
 
@@ -64,7 +74,9 @@ pub struct Matrix {
 
 impl Matrix {
     /// The identity.
-    pub const IDENTITY: Matrix = Matrix { m: [1.0, 0.0, 0.0, 1.0, 0.0, 0.0] };
+    pub const IDENTITY: Matrix = Matrix {
+        m: [1.0, 0.0, 0.0, 1.0, 0.0, 0.0],
+    };
 
     /// `self` then `next` (PDF's `self × next`).
     pub fn then(&self, next: &Matrix) -> Matrix {
@@ -85,6 +97,9 @@ impl Matrix {
     /// Transform a point.
     pub fn apply(&self, x: f32, y: f32) -> Point {
         let [a, b, c, d, e, f] = self.m;
-        Point { x: a * x + c * y + e, y: b * x + d * y + f }
+        Point {
+            x: a * x + c * y + e,
+            y: b * x + d * y + f,
+        }
     }
 }
