@@ -69,7 +69,11 @@ impl Interp<'_> {
             _ => {}
         }
         let mut buf = core::mem::take(&mut self.buf);
-        let vertical = self.gs.text.font.as_ref().is_some_and(|f| f.0.wmode == 1);
+        let vertical = self
+            .gs
+            .text
+            .font
+            .is_some_and(|i| self.out.fonts[i as usize].wmode == 1);
         for o in ops {
             match o {
                 Operand::Str(s) | Operand::Hex(s) => {
@@ -98,10 +102,18 @@ impl Interp<'_> {
     }
 
     fn show_bytes(&mut self, bytes: &[u8]) {
-        let Some((font, fidx)) = self.gs.text.font.clone() else {
+        let Some(fidx) = self.gs.text.font else {
             self.warn("text shown without a font");
             return;
         };
+        // Borrowed out of the page's list for the call: cloning the Arc would bounce its shared
+        // reference count between threads extracting other pages.
+        let fonts = core::mem::take(&mut self.out.fonts);
+        self.show_with(&fonts[fidx as usize], fidx, bytes);
+        self.out.fonts = fonts;
+    }
+
+    fn show_with(&mut self, font: &crate::font::Font, fidx: u16, bytes: &[u8]) {
         let t = self.gs.text.clone();
         let m = self.tm.then(&self.gs.ctm);
         let [a, b, c, d, _, _] = m.m;
@@ -148,7 +160,7 @@ impl Interp<'_> {
                 let o = m.apply(x, y + t.rise);
                 let span = (g.width, asc, desc);
                 self.emit_glyph(
-                    &font,
+                    font,
                     g.uni,
                     g.fallback,
                     o,

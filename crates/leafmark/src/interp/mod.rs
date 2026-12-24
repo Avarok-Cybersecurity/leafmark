@@ -164,7 +164,7 @@ impl<'d> Interp<'d> {
                 .inspect(|&i| self.font_slots.push((key, name.to_vec(), i))),
         };
         self.gs.text.size = size;
-        self.gs.text.font = idx.map(|i| (self.out.fonts[i as usize].clone(), i));
+        self.gs.text.font = idx;
     }
 
     fn load_font<'a>(&mut self, res: &Resources<'a>, name: &[u8]) -> Option<u16> {

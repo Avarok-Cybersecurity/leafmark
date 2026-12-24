@@ -17,6 +17,9 @@ categories = ["text-processing", "parser-implementations", "wasm", "no-std"]
 default = ["std", "parallel"]
 std = ["hayro-syntax/std", "ttf-parser/std"]
 parallel = ["std", "dep:rayon"]
+# Inflate with zlib-rs (through hayro-syntax's `unsafe` feature; leafmark itself stays
+# `forbid(unsafe_code)`).
+fast-inflate = ["std", "hayro-syntax/unsafe"]
 # The `leafmark-dump` comparison and profiling binary.
 cli = ["std"]
 

@@ -1,8 +1,5 @@
 //! Graphics and text state (ISO 32000-1 §8.4, §9.3).
 
-use alloc::sync::Arc;
-
-use crate::font::Font;
 use crate::geom::{Matrix, Rect};
 
 /// How the current colour's components are read.
@@ -25,7 +22,8 @@ pub struct TextState {
     pub tw: f32,
     pub th: f32,
     pub tl: f32,
-    pub font: Option<(Arc<Font>, u16)>,
+    /// Index into the page's font list (no shared reference count is touched per `q`).
+    pub font: Option<u16>,
     pub size: f32,
     pub rise: f32,
     pub render: u8,
