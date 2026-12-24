@@ -149,12 +149,9 @@ fn span(p: &TextPage, s: &Span, raw: bool, out: &mut String) {
     out.push('}');
 }
 
-fn line(p: &TextPage, l: &Line, raw: bool, out: &mut String) {
+fn line(p: &TextPage, l: &Line, spans: &[Span], raw: bool, out: &mut String) {
     out.push_str("{\"spans\":[");
-    for (i, s) in p.spans[l.spans.start as usize..l.spans.end as usize]
-        .iter()
-        .enumerate()
-    {
+    for (i, s) in spans.iter().enumerate() {
         if i > 0 {
             out.push(',');
         }
@@ -189,16 +186,17 @@ pub fn write_dict(p: &TextPage, raw: bool, out: &mut String) {
             "{{\"type\":0,\"number\":{},\"flags\":0,\"bbox\":",
             b.number
         );
-        rect(&b.bbox, out);
+        rect(&p.dict_block_bbox(b), out);
         out.push_str(",\"lines\":[");
-        for (li, l) in p.lines[lr.start as usize..lr.end as usize]
-            .iter()
+        let lines = p.lines[lr.start as usize..lr.end as usize].iter();
+        for (li, (l, spans)) in lines
+            .filter_map(|l| p.dict_spans(l).map(|s| (l, s)))
             .enumerate()
         {
             if li > 0 {
                 out.push(',');
             }
-            line(p, l, raw, out);
+            line(p, l, spans, raw, out);
         }
         out.push_str("]}");
     }
