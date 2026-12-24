@@ -41,6 +41,10 @@ def _spin(until: threading.Event) -> int:
     return count
 
 
+# Rationale: long enough that thread start-up is under 5% of the measured window.
+MEASURE_S = 0.4
+
+
 def _free_rate() -> float:
     """Iterations per second of the spin loop when nothing else wants the GIL."""
     stop = threading.Event()
@@ -62,7 +66,12 @@ def _share_of_time_this_thread_ran(call: "object") -> tuple:
         result: list = []
 
         def work() -> None:
+            # Repeat the call for at least MEASURE_S: one 20 ms call left thread start-up and the
+            # result's conversion as a large, noisy part of the window on CI runners.
+            until = time.perf_counter() + MEASURE_S
             result.append(call())  # type: ignore[operator]
+            while time.perf_counter() < until:
+                call()  # type: ignore[operator]
             done.set()
 
         t = threading.Thread(target=work)
