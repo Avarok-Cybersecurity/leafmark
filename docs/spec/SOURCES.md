@@ -45,7 +45,7 @@ of their code; those lines were not used for any rule in this spec.
 | https://pymupdf.readthedocs.io/en/latest/changes.html (full page, all three parts) | 1.16.0 … 2.3 | 08 (history of the warnings buffer, display defaults, glyph/subset/quad switches) |
 
 The npm/crate research was done by a helper under the same rules (only `.d.ts`,
-readthedocs and docs.rs signature pages); its notes are in the session scratchpad, not in the repo.
+readthedocs and docs.rs signature pages); its working notes are not in the repo.
 
 ## 3. Commands run (summary; scripts in `.spec-scratch/`, gitignored)
 
