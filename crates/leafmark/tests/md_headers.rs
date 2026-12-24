@@ -41,14 +41,19 @@ fn a12_worked_example() {
 fn a1_1_whole_document_is_scanned_even_for_a_page_subset() {
     // Page 1 holds six larger sizes, so page 0's 14 pt line is not a header.
     let mut p0 = PageBuilder::new(612.0, 792.0);
-    p0.text(72.0, 80.0, "Fourteen", 14.0).block().text(72.0, 120.0, FOX, 11.0);
+    p0.text(72.0, 80.0, "Fourteen", 14.0)
+        .block()
+        .text(72.0, 120.0, FOX, 11.0);
     let mut p1 = PageBuilder::new(612.0, 792.0);
     for (k, size) in [30.0, 28.0, 26.0, 24.0, 22.0, 20.0].iter().enumerate() {
         p1.block().text(72.0, 80.0 + 60.0 * k as f32, "Big", *size);
     }
     p1.block().text(72.0, 500.0, FOX, 11.0);
     let pages = [PageData::new(p0.finish()), PageData::new(p1.finish())];
-    let o = Options { pages: leafmark::markdown::PageSelection::List(vec![0]), ..Options::default() };
+    let o = Options {
+        pages: leafmark::markdown::PageSelection::List(vec![0]),
+        ..Options::default()
+    };
     let out = md_with(&pages, &o);
     assert!(out.starts_with("Fourteen\n"), "{out:?}");
 }
@@ -57,8 +62,11 @@ fn a1_1_whole_document_is_scanned_even_for_a_page_subset() {
 fn a1_5_first_span_decides_the_level() {
     let mut b = PageBuilder::new(612.0, 792.0);
     b.line(72.0, 80.0, &[s("small ", 11.0), s("BIG", 20.0)]);
-    b.block().line(72.0, 140.0, &[s("BIG2 ", 20.0), s("small2", 11.0)]);
-    b.block().text(72.0, 200.0, FOX, 11.0).text(72.0, 214.0, FOX, 11.0);
+    b.block()
+        .line(72.0, 140.0, &[s("BIG2 ", 20.0), s("small2", 11.0)]);
+    b.block()
+        .text(72.0, 200.0, FOX, 11.0)
+        .text(72.0, 214.0, FOX, 11.0);
     let out = md(b.finish());
     assert!(out.starts_with("small BIG\n"), "{out:?}");
     assert!(out.contains("\n# BIG2 small2\n"), "{out:?}");
@@ -68,7 +76,8 @@ fn a1_5_first_span_decides_the_level() {
 fn a1_6_bold_alone_is_no_header_but_headers_keep_styling() {
     let mut b = PageBuilder::new(612.0, 792.0);
     b.line(72.0, 80.0, &[s("Bold Body Heading", 11.0).bold()]);
-    b.block().line(72.0, 140.0, &[s("Attention Is All You Need", 17.0).bold()]);
+    b.block()
+        .line(72.0, 140.0, &[s("Attention Is All You Need", 17.0).bold()]);
     b.block().text(72.0, 200.0, FOX, 11.0);
     let out = md(b.finish());
     assert!(out.starts_with("**Bold Body Heading**\n"), "{out:?}");
@@ -78,12 +87,21 @@ fn a1_6_bold_alone_is_no_header_but_headers_keep_styling() {
 #[test]
 fn a1_7_same_level_lines_of_a_block_join_and_levels_stay_apart() {
     let mut b = PageBuilder::new(612.0, 792.0);
-    b.text(72.0, 80.0, "Two line heading first part", 18.0).text(72.0, 100.0, "second part of heading", 18.0);
-    b.block().text(72.0, 160.0, "Header A", 24.0).text(72.0, 185.0, "Header B smaller", 18.0);
+    b.text(72.0, 80.0, "Two line heading first part", 18.0)
+        .text(72.0, 100.0, "second part of heading", 18.0);
+    b.block()
+        .text(72.0, 160.0, "Header A", 24.0)
+        .text(72.0, 185.0, "Header B smaller", 18.0);
     b.block().text(72.0, 230.0, FOX, 11.0);
     let out = md(b.finish());
-    assert!(out.starts_with("## Two line heading first part second part of heading\n"), "{out:?}");
-    assert!(out.contains("\n# Header A\n## Header B smaller\n"), "{out:?}");
+    assert!(
+        out.starts_with("## Two line heading first part second part of heading\n"),
+        "{out:?}"
+    );
+    assert!(
+        out.contains("\n# Header A\n## Header B smaller\n"),
+        "{out:?}"
+    );
 }
 
 #[test]
@@ -94,7 +112,10 @@ fn a1_8_no_blank_line_before_a_header_after_body() {
 
 #[test]
 fn a1_9_disabled_headers() {
-    let o = Options { hdr_info: HdrInfo::Disabled, ..Options::default() };
+    let o = Options {
+        hdr_info: HdrInfo::Disabled,
+        ..Options::default()
+    };
     let out = md_with(&[PageData::new(headings_page())], &o);
     assert!(!out.contains('#'), "{out:?}");
     assert!(out.starts_with("Title Size 24\n"), "{out:?}");
@@ -105,10 +126,17 @@ fn a1_9_custom_header_source() {
     struct Big;
     impl leafmark::markdown::HeaderSource for Big {
         fn header_level(&self, span: leafmark::markdown::SpanRef<'_>) -> u8 {
-            if span.size() > 20.0 { 3 } else { 0 }
+            if span.size() > 20.0 {
+                3
+            } else {
+                0
+            }
         }
     }
-    let o = Options { hdr_info: HdrInfo::Custom(std::sync::Arc::new(Big)), ..Options::default() };
+    let o = Options {
+        hdr_info: HdrInfo::Custom(std::sync::Arc::new(Big)),
+        ..Options::default()
+    };
     let out = md_with(&[PageData::new(headings_page())], &o);
     assert!(out.starts_with("### Title Size 24\n"), "{out:?}");
     assert!(out.contains("\nHeading Size 18\n"), "{out:?}");
@@ -118,10 +146,32 @@ fn a1_9_custom_header_source() {
 fn a1_10_toc_headers() {
     use leafmark::markdown::{to_markdown, DocumentInput, PageInput, Sequential, TocEntry};
     let page = headings_page();
-    let inputs = [PageInput { number: 0, rotation: 0, text: &page, drawings: &[], links: &[], images: &[] }];
-    let toc = [TocEntry { level: 2, title: "Sub Size 14".into(), page: 1 }];
-    let o = Options { hdr_info: HdrInfo::Toc, ..Options::default() };
-    let out = to_markdown(&DocumentInput { pages: &inputs, toc: &toc }, &o, &Sequential).unwrap();
+    let inputs = [PageInput {
+        number: 0,
+        rotation: 0,
+        text: &page,
+        drawings: &[],
+        links: &[],
+        images: &[],
+    }];
+    let toc = [TocEntry {
+        level: 2,
+        title: "Sub Size 14".into(),
+        page: 1,
+    }];
+    let o = Options {
+        hdr_info: HdrInfo::Toc,
+        ..Options::default()
+    };
+    let out = to_markdown(
+        &DocumentInput {
+            pages: &inputs,
+            toc: &toc,
+        },
+        &o,
+        &Sequential,
+    )
+    .unwrap();
     assert!(out.contains("\n## Sub Size 14\n"), "{out:?}");
     assert!(out.starts_with("Title Size 24\n"), "{out:?}");
 }

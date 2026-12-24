@@ -43,7 +43,11 @@ pub fn to_html(t: &Table, out: &mut String) {
         let mut spans_cols = false;
         while c < cols {
             let k = t.cover[r * cols + c];
-            let span = if k == NO_CELL { 1 } else { t.grid.cells[k as usize].cols as usize };
+            let span = if k == NO_CELL {
+                1
+            } else {
+                t.grid.cells[k as usize].cols as usize
+            };
             let span = span.min(cols - c).max(1);
             out.push('<');
             out.push_str(tag);

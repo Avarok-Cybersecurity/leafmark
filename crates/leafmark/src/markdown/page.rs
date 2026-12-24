@@ -50,7 +50,12 @@ pub struct PageOutput {
     pub words: Vec<Word>,
 }
 
-fn find_page_tables(p: &PageInput<'_>, o: &Options, drawings: &[&Drawing], bg: Option<u32>) -> Vec<Table> {
+fn find_page_tables(
+    p: &PageInput<'_>,
+    o: &Options,
+    drawings: &[&Drawing],
+    bg: Option<u32>,
+) -> Vec<Table> {
     let strict = match o.table_strategy {
         TableStrategy::Disabled => return Vec::new(),
         TableStrategy::LinesStrict => true,
@@ -61,16 +66,34 @@ fn find_page_tables(p: &PageInput<'_>, o: &Options, drawings: &[&Drawing], bg: O
         let s = &page.spans[i as usize];
         alpha_visible(s.alpha, s.char_flags, o.ignore_alpha) && bg != Some(s.color)
     };
-    find_tables(page, drawings.iter().copied(), &TableSettings::new(strict), &keep, o.use_glyphs)
+    find_tables(
+        page,
+        drawings.iter().copied(),
+        &TableSettings::new(strict),
+        &keep,
+        o.use_glyphs,
+    )
 }
 
 /// Render one page with resolved options ([`Options::resolve`]).
-pub fn render_page(p: &PageInput<'_>, headers: &(dyn HeaderSource + Sync), o: &Options) -> PageOutput {
+pub fn render_page(
+    p: &PageInput<'_>,
+    headers: &(dyn HeaderSource + Sync),
+    o: &Options,
+) -> PageOutput {
     let page = p.text;
     let frame = Frame::new(page.width, page.height, p.rotation);
     let unrotated = Rect::new(0.0, 0.0, page.width, page.height);
-    let all: &[Drawing] = if o.vectors_enabled(p.drawings.len()) { p.drawings } else { &[] };
-    let bg = if o.detect_bg_color { background_color(all, &unrotated) } else { None };
+    let all: &[Drawing] = if o.vectors_enabled(p.drawings.len()) {
+        p.drawings
+    } else {
+        &[]
+    };
+    let bg = if o.detect_bg_color {
+        background_color(all, &unrotated)
+    } else {
+        None
+    };
     let in_bg = |d: &Drawing| bg.is_some() && d.fill == bg && d.stroke.is_none();
     let drawings: Vec<&Drawing> = all.iter().filter(|d| !in_bg(d)).collect();
 
@@ -82,8 +105,19 @@ pub fn render_page(p: &PageInput<'_>, headers: &(dyn HeaderSource + Sync), o: &O
     }
     let pr = frame.page_rect();
     let m = o.margins;
-    let clip = Rect::new(pr.x0 + m.left, pr.y0 + m.top, pr.x1 - m.right, pr.y1 - m.bottom);
-    let rules = VisibilityRules { frame, clip, background: bg, ignore_alpha: o.ignore_alpha, exclusions: &exclusions };
+    let clip = Rect::new(
+        pr.x0 + m.left,
+        pr.y0 + m.top,
+        pr.x1 - m.right,
+        pr.y1 - m.bottom,
+    );
+    let rules = VisibilityRules {
+        frame,
+        clip,
+        background: bg,
+        ignore_alpha: o.ignore_alpha,
+        exclusions: &exclusions,
+    };
     let mut keep = keep_mask(page, &rules);
     let fake_bold = dedupe_fake_bold(page, &mut keep);
     let hrules = decoration_rules(drawings.iter().copied());
@@ -94,7 +128,11 @@ pub fn render_page(p: &PageInput<'_>, headers: &(dyn HeaderSource + Sync), o: &O
         .blocks
         .iter()
         .enumerate()
-        .map(|(i, b)| Item { bbox: b.bbox, unit: lines.lines[b.lines.start as usize].bbox.height(), kind: ItemKind::Block(i as u32) })
+        .map(|(i, b)| Item {
+            bbox: b.bbox,
+            unit: lines.lines[b.lines.start as usize].bbox.height(),
+            kind: ItemKind::Block(i as u32),
+        })
         .collect();
     items.extend(tables.iter().enumerate().map(|(i, t)| Item {
         bbox: frame.rect(&t.grid.bbox),
@@ -102,9 +140,27 @@ pub fn render_page(p: &PageInput<'_>, headers: &(dyn HeaderSource + Sync), o: &O
         kind: ItemKind::Table(i as u32),
     }));
     let regs = regions(&items);
-    let inline = InlineCtx { page, styles: &styles, links: p.links, use_glyphs: o.use_glyphs };
-    let classify = Classifier { page, page_number: p.number, styles: &styles, headers, ignore_code: o.ignore_code };
-    let emitter = Emitter { inline, classify, lines: &lines, tables: &tables, items: &items, table_output: o.table_output };
+    let inline = InlineCtx {
+        page,
+        styles: &styles,
+        links: p.links,
+        use_glyphs: o.use_glyphs,
+    };
+    let classify = Classifier {
+        page,
+        page_number: p.number,
+        styles: &styles,
+        headers,
+        ignore_code: o.ignore_code,
+    };
+    let emitter = Emitter {
+        inline,
+        classify,
+        lines: &lines,
+        tables: &tables,
+        items: &items,
+        table_output: o.table_output,
+    };
     let mut text = String::with_capacity(page.chars.len() + page.lines.len() * 4);
     let emitted = emitter.emit(&regs, &mut text);
 
@@ -117,9 +173,17 @@ pub fn render_page(p: &PageInput<'_>, headers: &(dyn HeaderSource + Sync), o: &O
         text,
         tables: tables
             .iter()
-            .map(|t| TableInfo { bbox: t.grid.bbox, rows: t.grid.row_count(), columns: t.grid.col_count() })
+            .map(|t| TableInfo {
+                bbox: t.grid.bbox,
+                rows: t.grid.row_count(),
+                columns: t.grid.col_count(),
+            })
             .collect(),
         graphics: graphics_clusters(all, &unrotated, o.image_size_limit, &skip),
-        words: if o.extract_words { words(page, &lines, &emitted) } else { Vec::new() },
+        words: if o.extract_words {
+            words(page, &lines, &emitted)
+        } else {
+            Vec::new()
+        },
     }
 }

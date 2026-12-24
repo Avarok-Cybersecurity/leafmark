@@ -3,10 +3,10 @@
 
 use alloc::string::String;
 use alloc::sync::Arc;
-use alloc::vec::Vec;
 
 use super::error::Error;
 use super::headers::HeaderSource;
+pub use super::option_kinds::{Margins, PageSelection, TableOutput, TableStrategy};
 
 /// How header levels are decided (`hdr_info`).
 #[derive(Clone)]
@@ -29,7 +29,10 @@ pub enum HdrInfo {
 impl core::fmt::Debug for HdrInfo {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         match self {
-            Self::Identify { body_limit, max_levels } => f
+            Self::Identify {
+                body_limit,
+                max_levels,
+            } => f
                 .debug_struct("Identify")
                 .field("body_limit", body_limit)
                 .field("max_levels", max_levels)
@@ -39,75 +42,6 @@ impl core::fmt::Debug for HdrInfo {
             Self::Custom(_) => f.write_str("Custom(..)"),
         }
     }
-}
-
-/// Border areas to ignore (`margins`), in points of the displayed page.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct Margins {
-    /// Left border.
-    pub left: f32,
-    /// Top border.
-    pub top: f32,
-    /// Right border.
-    pub right: f32,
-    /// Bottom border.
-    pub bottom: f32,
-}
-
-impl Margins {
-    /// The one-number form: all four sides.
-    pub const fn uniform(m: f32) -> Self {
-        Self { left: m, top: m, right: m, bottom: m }
-    }
-
-    /// The two-number form `(top, bottom)`.
-    pub const fn top_bottom(top: f32, bottom: f32) -> Self {
-        Self { left: 0.0, top, right: 0.0, bottom }
-    }
-
-    /// The four-number form `(left, top, right, bottom)`.
-    pub const fn ltrb(left: f32, top: f32, right: f32, bottom: f32) -> Self {
-        Self { left, top, right, bottom }
-    }
-
-    /// From the Python value: a sequence of 1, 2 or 4 numbers.
-    pub fn from_values(v: &[f32]) -> Result<Self, Error> {
-        match *v {
-            [m] => Ok(Self::uniform(m)),
-            [t, b] => Ok(Self::top_bottom(t, b)),
-            [l, t, r, b] => Ok(Self::ltrb(l, t, r, b)),
-            _ => Err(Error::InvalidOption("margins must have 1, 2 or 4 values")),
-        }
-    }
-}
-
-/// `table_strategy`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum TableStrategy {
-    /// `'lines_strict'`: ruling lines; fill-only backgrounds ignored.
-    LinesStrict,
-    /// `'lines'`: every vector graphic contributes edges.
-    Lines,
-    /// `None`: no table detection.
-    Disabled,
-}
-
-/// `table_output`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum TableOutput {
-    /// GitHub pipe table.
-    Markdown,
-    /// Single-line HTML table.
-    Html,
-}
-
-/// Page selection (`pages`): 0-based, negatives count from the end; order and duplicates kept.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum PageSelection {
-    /// `None`: every page in order.
-    All,
-    /// The given indices, as given.
-    List(Vec<i64>),
 }
 
 /// The classic `to_markdown` options.
@@ -174,7 +108,10 @@ impl Default for Options {
     fn default() -> Self {
         Self {
             pages: PageSelection::All,
-            hdr_info: HdrInfo::Identify { body_limit: 12.0, max_levels: 6 },
+            hdr_info: HdrInfo::Identify {
+                body_limit: 12.0,
+                max_levels: 6,
+            },
             write_images: false,
             embed_images: false,
             ignore_images: false,
@@ -209,7 +146,9 @@ impl Options {
     /// `page_chunks` and `ignore_code`). Image output needs rendering, which is phase 2.
     pub fn resolve(&self) -> Result<Options, Error> {
         if self.write_images || self.embed_images {
-            return Err(Error::Unsupported("write_images/embed_images need page rendering"));
+            return Err(Error::Unsupported(
+                "write_images/embed_images need page rendering",
+            ));
         }
         if let HdrInfo::Identify { max_levels, .. } = self.hdr_info {
             if !(1..=6).contains(&max_levels) {

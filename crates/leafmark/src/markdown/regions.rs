@@ -57,7 +57,8 @@ pub fn regions(items: &[Item]) -> Vec<Region> {
         let it = &items[i];
         let mut fits = regs.iter().enumerate().filter(|(_, (_, last))| {
             let l = &items[*last];
-            x_overlap(&l.bbox, &it.bbox) && it.bbox.y0 - l.bbox.y1 <= REGION_GAP_UNITS * l.unit.max(it.unit)
+            x_overlap(&l.bbox, &it.bbox)
+                && it.bbox.y0 - l.bbox.y1 <= REGION_GAP_UNITS * l.unit.max(it.unit)
         });
         let first = fits.next().map(|(r, _)| r);
         let target = if fits.next().is_some() { None } else { first };
@@ -68,7 +69,13 @@ pub fn regions(items: &[Item]) -> Vec<Region> {
                 reg.bbox = reg.bbox.union(&it.bbox);
                 *last = i;
             }
-            None => regs.push((Region { items: alloc::vec![i], bbox: it.bbox }, i)),
+            None => regs.push((
+                Region {
+                    items: alloc::vec![i],
+                    bbox: it.bbox,
+                },
+                i,
+            )),
         }
     }
     let mut out: Vec<Region> = regs.into_iter().map(|(r, _)| r).collect();
@@ -104,7 +111,11 @@ mod tests {
     use super::*;
 
     fn item(x0: f32, y0: f32, x1: f32, y1: f32, n: u32) -> Item {
-        Item { bbox: Rect::new(x0, y0, x1, y1), unit: 13.0, kind: ItemKind::Block(n) }
+        Item {
+            bbox: Rect::new(x0, y0, x1, y1),
+            unit: 13.0,
+            kind: ItemKind::Block(n),
+        }
     }
 
     #[test]
@@ -116,7 +127,10 @@ mod tests {
             item(250.0, 750.0, 350.0, 763.0, 3), // footer
         ];
         let r = regions(&items);
-        let kinds: Vec<Vec<ItemKind>> = r.iter().map(|g| g.items.iter().map(|&i| items[i].kind).collect()).collect();
+        let kinds: Vec<Vec<ItemKind>> = r
+            .iter()
+            .map(|g| g.items.iter().map(|&i| items[i].kind).collect())
+            .collect();
         assert_eq!(
             kinds,
             [
@@ -131,7 +145,10 @@ mod tests {
 
     #[test]
     fn side_by_side_columns_go_left_first_even_if_the_right_one_starts_higher() {
-        let items = [item(300.0, 99.0, 500.0, 300.0, 1), item(50.0, 100.0, 250.0, 300.0, 0)];
+        let items = [
+            item(300.0, 99.0, 500.0, 300.0, 1),
+            item(50.0, 100.0, 250.0, 300.0, 0),
+        ];
         let r = regions(&items);
         assert_eq!(items[r[0].items[0]].kind, ItemKind::Block(0));
     }

@@ -30,7 +30,13 @@ impl TocHeaders {
         let entries = toc
             .iter()
             .filter(|e| e.page >= 1)
-            .map(|e| ((e.page - 1) as u32, normalise(e.title.chars()), e.level.clamp(1, 6)))
+            .map(|e| {
+                (
+                    (e.page - 1) as u32,
+                    normalise(e.title.chars()),
+                    e.level.clamp(1, 6),
+                )
+            })
             .collect();
         Self { entries }
     }
@@ -74,6 +80,9 @@ mod tests {
 
     #[test]
     fn normalise_collapses_and_trims() {
-        assert_eq!(normalise("  Intro \u{a0} duction ".chars()), "Intro duction");
+        assert_eq!(
+            normalise("  Intro \u{a0} duction ".chars()),
+            "Intro duction"
+        );
     }
 }

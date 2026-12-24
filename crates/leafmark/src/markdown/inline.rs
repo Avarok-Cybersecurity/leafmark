@@ -71,7 +71,13 @@ fn close(ctx: &InlineCtx<'_>, m: u8, link: u32, out: &mut String) {
 
 /// Append the line to `out`. `plain` drops all markup (code blocks, A5.1).
 /// `tmp` is a reusable buffer.
-pub fn render_line(ctx: &InlineCtx<'_>, pieces: &[Piece], plain: bool, out: &mut String, tmp: &mut String) {
+pub fn render_line(
+    ctx: &InlineCtx<'_>,
+    pieces: &[Piece],
+    plain: bool,
+    out: &mut String,
+    tmp: &mut String,
+) {
     let mut i = 0;
     let mut prev_key: Option<(u8, u32)> = None;
     let mut prev_ends_ws = false;
@@ -82,7 +88,11 @@ pub fn render_line(ctx: &InlineCtx<'_>, pieces: &[Piece], plain: bool, out: &mut
             i += 1;
             continue;
         }
-        let k = if plain { (0, NO_LINK) } else { key(ctx, &pieces[i]) };
+        let k = if plain {
+            (0, NO_LINK)
+        } else {
+            key(ctx, &pieces[i])
+        };
         let mut j = i + 1;
         while j < pieces.len() && pieces[j].span != SPACE && (plain || key(ctx, &pieces[j]) == k) {
             j += 1;
@@ -129,5 +139,7 @@ pub fn render_line(ctx: &InlineCtx<'_>, pieces: &[Piece], plain: bool, out: &mut
 }
 
 fn blank(ctx: &InlineCtx<'_>, p: &Piece) -> bool {
-    ctx.page.chars[p.start as usize..p.end as usize].iter().all(|c| c.c.is_whitespace())
+    ctx.page.chars[p.start as usize..p.end as usize]
+        .iter()
+        .all(|c| c.c.is_whitespace())
 }

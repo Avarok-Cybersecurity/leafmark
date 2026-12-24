@@ -47,24 +47,39 @@ pub struct Classifier<'a> {
 impl Classifier<'_> {
     /// Classify a line.
     pub fn classify(&self, pieces: &[Piece]) -> LineKind {
-        let Some(first) = pieces.iter().find(|p| p.span != SPACE) else { return LineKind::Drop };
-        let span = SpanRef { page: self.page, page_number: self.page_number, index: first.span };
+        let Some(first) = pieces.iter().find(|p| p.span != SPACE) else {
+            return LineKind::Drop;
+        };
+        let span = SpanRef {
+            page: self.page,
+            page_number: self.page_number,
+            index: first.span,
+        };
         let level = self.headers.header_level(span);
         if level > 0 {
             return LineKind::Header(level.min(6));
         }
         if self.all_mono(pieces) {
-            return if self.ignore_code { LineKind::InlineCode } else { LineKind::Code };
+            return if self.ignore_code {
+                LineKind::InlineCode
+            } else {
+                LineKind::Code
+            };
         }
         self.bullet(pieces).unwrap_or(LineKind::Body)
     }
 
     fn all_mono(&self, pieces: &[Piece]) -> bool {
-        pieces.iter().filter(|p| p.span != SPACE && !self.blank(p)).all(|p| self.styles[p.span as usize].markup & markup::MONO != 0)
+        pieces
+            .iter()
+            .filter(|p| p.span != SPACE && !self.blank(p))
+            .all(|p| self.styles[p.span as usize].markup & markup::MONO != 0)
     }
 
     fn blank(&self, p: &Piece) -> bool {
-        self.page.chars[p.start as usize..p.end as usize].iter().all(|c| c.c.is_whitespace())
+        self.page.chars[p.start as usize..p.end as usize]
+            .iter()
+            .all(|c| c.c.is_whitespace())
     }
 
     /// A4.1/A4.2/A4.5: the first visible character is a bullet followed by whitespace, or the
@@ -74,7 +89,11 @@ impl Classifier<'_> {
         let mut it = pieces.iter().enumerate().flat_map(|(pi, p)| {
             let n = if p.span == SPACE { 1 } else { p.end - p.start };
             (0..n).map(move |k| {
-                let c = if p.span == SPACE { ' ' } else { page.chars[(p.start + k) as usize].c };
+                let c = if p.span == SPACE {
+                    ' '
+                } else {
+                    page.chars[(p.start + k) as usize].c
+                };
                 (pi, p.start + k, c)
             })
         });
@@ -89,9 +108,15 @@ impl Classifier<'_> {
                 None => Some(LineKind::Drop),
                 Some(_) if pieces[pi].span == SPACE => {
                     let next = pi + 1;
-                    Some(LineKind::Bullet { piece: next as u32, start: pieces[next].start })
+                    Some(LineKind::Bullet {
+                        piece: next as u32,
+                        start: pieces[next].start,
+                    })
                 }
-                Some(_) => Some(LineKind::Bullet { piece: pi as u32, start: ci + 1 }),
+                Some(_) => Some(LineKind::Bullet {
+                    piece: pi as u32,
+                    start: ci + 1,
+                }),
             },
         }
     }

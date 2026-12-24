@@ -87,7 +87,13 @@ pub fn words(page: &TextPage, lines: &PageLines, emitted: &[u32]) -> Vec<Word> {
                 }
                 let w = cur.get_or_insert_with(|| {
                     word_no += 1;
-                    Word { bbox: ch.bbox, text: String::new(), block_no, line_no: line.line_no, word_no: word_no - 1 }
+                    Word {
+                        bbox: ch.bbox,
+                        text: String::new(),
+                        block_no,
+                        line_no: line.line_no,
+                        word_no: word_no - 1,
+                    }
                 });
                 w.bbox = w.bbox.union(&ch.bbox);
                 w.text.push(ch.c);

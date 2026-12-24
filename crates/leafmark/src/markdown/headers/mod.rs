@@ -30,7 +30,9 @@ impl<'a> SpanRef<'a> {
     /// The span's characters as extracted.
     pub fn chars(&self) -> impl Iterator<Item = char> + 'a {
         let s = self.span();
-        self.page.chars[s.chars.start as usize..s.chars.end as usize].iter().map(|c| c.c)
+        self.page.chars[s.chars.start as usize..s.chars.end as usize]
+            .iter()
+            .map(|c| c.c)
     }
 
     /// Effective font size.

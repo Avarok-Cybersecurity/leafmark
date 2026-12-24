@@ -35,7 +35,11 @@ pub fn large_enough(r: &Rect, page: &Rect, limit: f32) -> bool {
 
 /// The images whose area suppresses text (A7.4), unrotated boxes.
 pub fn image_areas(images: &[ImageInfo], page: &Rect, limit: f32) -> Vec<Rect> {
-    images.iter().map(|i| i.bbox).filter(|b| large_enough(b, page, limit)).collect()
+    images
+        .iter()
+        .map(|i| i.bbox)
+        .filter(|b| large_enough(b, page, limit))
+        .collect()
 }
 
 fn find(p: &mut [usize], mut i: usize) -> usize {
@@ -48,7 +52,12 @@ fn find(p: &mut [usize], mut i: usize) -> usize {
 
 /// Join neighbouring drawing boxes into clusters; keep clusters large enough to be pictures.
 /// `skip(i)` removes drawings that belong elsewhere (background, table rules).
-pub fn graphics_clusters(drawings: &[Drawing], page: &Rect, limit: f32, skip: &dyn Fn(usize) -> bool) -> Vec<Rect> {
+pub fn graphics_clusters(
+    drawings: &[Drawing],
+    page: &Rect,
+    limit: f32,
+    skip: &dyn Fn(usize) -> bool,
+) -> Vec<Rect> {
     let mut idx: Vec<usize> = (0..drawings.len()).filter(|&i| !skip(i)).collect();
     idx.sort_by(|&a, &b| drawings[a].bbox.y0.total_cmp(&drawings[b].bbox.y0));
     let mut parent: Vec<usize> = (0..idx.len()).collect();
@@ -71,7 +80,11 @@ pub fn graphics_clusters(drawings: &[Drawing], page: &Rect, limit: f32, skip: &d
         let b = drawings[idx[i]].bbox;
         boxes[r] = Some(boxes[r].map_or(b, |c| c.union(&b)));
     }
-    let mut out: Vec<Rect> = boxes.into_iter().flatten().filter(|b| large_enough(b, page, limit)).collect();
+    let mut out: Vec<Rect> = boxes
+        .into_iter()
+        .flatten()
+        .filter(|b| large_enough(b, page, limit))
+        .collect();
     out.sort_by(|a, b| a.y0.total_cmp(&b.y0).then(a.x0.total_cmp(&b.x0)));
     out
 }
@@ -84,6 +97,10 @@ mod tests {
     fn small_images_do_not_count() {
         let page = Rect::new(0.0, 0.0, 595.0, 842.0);
         assert!(!large_enough(&Rect::new(0.0, 0.0, 20.0, 20.0), &page, 0.05));
-        assert!(large_enough(&Rect::new(0.0, 0.0, 200.0, 100.0), &page, 0.05));
+        assert!(large_enough(
+            &Rect::new(0.0, 0.0, 200.0, 100.0),
+            &page,
+            0.05
+        ));
     }
 }

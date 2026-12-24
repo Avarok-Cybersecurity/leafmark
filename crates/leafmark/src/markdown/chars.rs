@@ -62,7 +62,10 @@ mod tests {
 
     #[test]
     fn ligatures_and_arabic_forms_expand() {
-        assert_eq!(out("\u{FB01}nd \u{FB02}ow e\u{FB03}cient"), "find flow efficient");
+        assert_eq!(
+            out("\u{FB01}nd \u{FB02}ow e\u{FB03}cient"),
+            "find flow efficient"
+        );
         assert_eq!(out("\u{FE8D}\u{FE8F}"), "\u{627}\u{628}");
     }
 
@@ -82,7 +85,8 @@ mod tests {
 
     #[test]
     fn bullet_set_matches_the_spec() {
-        for c in "*->o\u{B6}\u{B7}\u{2013}\u{2022}\u{2212}\u{25A0}\u{25CF}\u{F0B7}\u{FFFD}".chars() {
+        for c in "*->o\u{B6}\u{B7}\u{2013}\u{2022}\u{2212}\u{25A0}\u{25CF}\u{F0B7}\u{FFFD}".chars()
+        {
             assert!(is_bullet(c), "{c:?}");
         }
         for c in "+\u{2023}\u{2043}\u{2713}\u{27A2}\u{2192}\u{2666}\u{2027}a1".chars() {

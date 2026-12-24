@@ -116,12 +116,23 @@ fn grid(e: &Edges, cells: &[CellKey], members: &[usize]) -> TableGrid {
             let (row, col) = (idx(&ys, bbox.y0), idx(&xs, bbox.x0));
             let rows = idx(&ys, bbox.y1) - row;
             let cols = idx(&xs, bbox.x1) - col;
-            GridCell { row, col, rows, cols, bbox }
+            GridCell {
+                row,
+                col,
+                rows,
+                cols,
+                bbox,
+            }
         })
         .collect();
     out.sort_by_key(|c| (c.row, c.col));
     let bbox = Rect::new(xs[0], ys[0], xs[xs.len() - 1], ys[ys.len() - 1]);
-    TableGrid { bbox, xs, ys, cells: out }
+    TableGrid {
+        bbox,
+        xs,
+        ys,
+        cells: out,
+    }
 }
 
 /// Every table grid formed by the rules, top to bottom.
@@ -133,6 +144,11 @@ pub fn find_grids(e: &Edges, s: &TableSettings) -> Vec<TableGrid> {
         .filter(|m| m.len() >= s.min_cells)
         .map(|m| grid(e, &cells, &m))
         .collect();
-    grids.sort_by(|a, b| a.bbox.y0.total_cmp(&b.bbox.y0).then(a.bbox.x0.total_cmp(&b.bbox.x0)));
+    grids.sort_by(|a, b| {
+        a.bbox
+            .y0
+            .total_cmp(&b.bbox.y0)
+            .then(a.bbox.x0.total_cmp(&b.bbox.x0))
+    });
     grids
 }

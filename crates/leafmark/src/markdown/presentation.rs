@@ -142,5 +142,8 @@ pub const TABLE: &[(u16, &str)] = &[
 /// The replacement for a presentation form or ligature, if `c` is one.
 pub fn expand(c: char) -> Option<&'static str> {
     let cp = u16::try_from(u32::from(c)).ok()?;
-    TABLE.binary_search_by_key(&cp, |&(k, _)| k).ok().map(|i| TABLE[i].1)
+    TABLE
+        .binary_search_by_key(&cp, |&(k, _)| k)
+        .ok()
+        .map(|i| TABLE[i].1)
 }

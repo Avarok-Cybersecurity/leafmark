@@ -25,7 +25,9 @@ pub struct VisibilityRules<'a> {
 
 fn center_in(r: &Rect, areas: &[Rect]) -> bool {
     let (cx, cy) = ((r.x0 + r.x1) / 2.0, (r.y0 + r.y1) / 2.0);
-    areas.iter().any(|a| cx >= a.x0 && cx <= a.x1 && cy >= a.y0 && cy <= a.y1)
+    areas
+        .iter()
+        .any(|a| cx >= a.x0 && cx <= a.x1 && cy >= a.y0 && cy <= a.y1)
 }
 
 /// A3.11: render mode 3 (neither filled nor stroked, alpha 0) is always dropped; other

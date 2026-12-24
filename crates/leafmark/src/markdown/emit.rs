@@ -9,7 +9,7 @@ use super::blank_lines as bl;
 use super::classify::{Classifier, LineKind};
 use super::headers::prefix;
 use super::inline::{render_line, InlineCtx};
-use super::lines::{Piece, PageLines};
+use super::lines::{PageLines, Piece};
 use super::normalize::push_normalized;
 use super::options::TableOutput;
 use super::regions::{is_column_change, Item, ItemKind, Region};
@@ -152,7 +152,8 @@ impl Emitter<'_> {
                     // A1.7: following lines of the same level in this block join with a space.
                     while last_li + 1 < block.lines.end {
                         let next = &self.lines.lines[last_li as usize + 1];
-                        let np = &self.lines.pieces[next.pieces.start as usize..next.pieces.end as usize];
+                        let np = &self.lines.pieces
+                            [next.pieces.start as usize..next.pieces.end as usize];
                         if self.classify.classify(np) != LineKind::Header(level) {
                             break;
                         }
@@ -204,7 +205,11 @@ impl Emitter<'_> {
                 if w.in_code {
                     w.pad(bl::in_code(new_block));
                 } else {
-                    w.pad(bl::body(w.last == Last::Header, new_block, large_gap && w.body_seen));
+                    w.pad(bl::body(
+                        w.last == Last::Header,
+                        new_block,
+                        large_gap && w.body_seen,
+                    ));
                     w.out.push_str("```\n");
                     w.in_code = true;
                 }
@@ -214,7 +219,11 @@ impl Emitter<'_> {
                 w.close_code();
                 let after = matches!(w.last, Last::Header | Last::Fence);
                 let n = bl::body(after, new_block, large_gap && w.body_seen);
-                w.pad(if matches!(kind, LineKind::Bullet { .. }) { n.max(bl::BEFORE_BULLET) } else { n });
+                w.pad(if matches!(kind, LineKind::Bullet { .. }) {
+                    n.max(bl::BEFORE_BULLET)
+                } else {
+                    n
+                });
                 w.last = Last::Body;
                 w.body_seen = true;
             }

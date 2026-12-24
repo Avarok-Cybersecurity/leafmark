@@ -26,7 +26,11 @@ fn index(v: &[f32], x: f32) -> Option<usize> {
     if x < v[0] || x > v[v.len() - 1] {
         return None;
     }
-    Some(v.partition_point(|&b| b <= x).saturating_sub(1).min(v.len() - 2))
+    Some(
+        v.partition_point(|&b| b <= x)
+            .saturating_sub(1)
+            .min(v.len() - 2),
+    )
 }
 
 fn cover(g: &TableGrid) -> Vec<u32> {
@@ -51,7 +55,13 @@ fn end_segment(buf: &mut String, seg_start: usize) {
 }
 
 /// Text of every cell, in `g.cells` order.
-fn cell_texts(page: &TextPage, g: &TableGrid, cover: &[u32], keep: &dyn Fn(u32) -> bool, glyphs: bool) -> Vec<String> {
+fn cell_texts(
+    page: &TextPage,
+    g: &TableGrid,
+    cover: &[u32],
+    keep: &dyn Fn(u32) -> bool,
+    glyphs: bool,
+) -> Vec<String> {
     let mut bufs = vec![String::new(); g.cells.len()];
     let mut last_line = vec![u32::MAX; g.cells.len()];
     let mut seg_start = vec![0usize; g.cells.len()];
@@ -63,10 +73,16 @@ fn cell_texts(page: &TextPage, g: &TableGrid, cover: &[u32], keep: &dyn Fn(u32) 
                 continue;
             }
             let s = &page.spans[si as usize];
-            let unmapped = s.char_flags & (char_flags::UNICODE_IS_CID | char_flags::UNICODE_IS_GID) != 0;
+            let unmapped =
+                s.char_flags & (char_flags::UNICODE_IS_CID | char_flags::UNICODE_IS_GID) != 0;
             for ch in &page.chars[s.chars.start as usize..s.chars.end as usize] {
-                let (cx, cy) = ((ch.bbox.x0 + ch.bbox.x1) / 2.0, (ch.bbox.y0 + ch.bbox.y1) / 2.0);
-                let (Some(c), Some(r)) = (index(&g.xs, cx), index(&g.ys, cy)) else { continue };
+                let (cx, cy) = (
+                    (ch.bbox.x0 + ch.bbox.x1) / 2.0,
+                    (ch.bbox.y0 + ch.bbox.y1) / 2.0,
+                );
+                let (Some(c), Some(r)) = (index(&g.xs, cx), index(&g.ys, cy)) else {
+                    continue;
+                };
                 let cell = cover[r * cols + c];
                 if cell == NO_CELL {
                     continue;
@@ -108,7 +124,12 @@ fn col_name(i: usize, s: &str) -> String {
 
 /// Open choice (design note): the header lies outside when the first row has a cell spanning
 /// several columns and a text line sits directly above the top rule.
-fn external_header(page: &TextPage, g: &TableGrid, keep: &dyn Fn(u32) -> bool, glyphs: bool) -> Option<(Vec<String>, Rect)> {
+fn external_header(
+    page: &TextPage,
+    g: &TableGrid,
+    keep: &dyn Fn(u32) -> bool,
+    glyphs: bool,
+) -> Option<(Vec<String>, Rect)> {
     if !g.cells.iter().any(|c| c.row == 0 && c.cols > 1) {
         return None;
     }
@@ -123,7 +144,8 @@ fn external_header(page: &TextPage, g: &TableGrid, keep: &dyn Fn(u32) -> bool, g
     let mut names = vec![String::new(); g.col_count()];
     for si in line.spans.clone().filter(|&s| keep(s)) {
         let s = &page.spans[si as usize];
-        let unmapped = s.char_flags & (char_flags::UNICODE_IS_CID | char_flags::UNICODE_IS_GID) != 0;
+        let unmapped =
+            s.char_flags & (char_flags::UNICODE_IS_CID | char_flags::UNICODE_IS_GID) != 0;
         for ch in &page.chars[s.chars.start as usize..s.chars.end as usize] {
             let cx = ((ch.bbox.x0 + ch.bbox.x1) / 2.0).clamp(g.xs[0], g.xs[g.xs.len() - 1]);
             if let Some(c) = index(&g.xs, cx) {
@@ -131,12 +153,21 @@ fn external_header(page: &TextPage, g: &TableGrid, keep: &dyn Fn(u32) -> bool, g
             }
         }
     }
-    let names = names.iter().enumerate().map(|(i, n)| col_name(i, n.trim_matches(' '))).collect();
+    let names = names
+        .iter()
+        .enumerate()
+        .map(|(i, n)| col_name(i, n.trim_matches(' ')))
+        .collect();
     Some((names, line.bbox))
 }
 
 /// Extract the text, matrix and header of a grid.
-pub fn extract_table(page: &TextPage, grid: TableGrid, keep: &dyn Fn(u32) -> bool, glyphs: bool) -> Table {
+pub fn extract_table(
+    page: &TextPage,
+    grid: TableGrid,
+    keep: &dyn Fn(u32) -> bool,
+    glyphs: bool,
+) -> Table {
     let cover = cover(&grid);
     let texts = cell_texts(page, &grid, &cover, keep, glyphs);
     let cols = grid.col_count();
@@ -152,12 +183,25 @@ pub fn extract_table(page: &TextPage, grid: TableGrid, keep: &dyn Fn(u32) -> boo
         })
         .collect();
     let header = match external_header(page, &grid, keep, glyphs) {
-        Some((names, bbox)) => TableHeader { names, external: true, bbox: Some(bbox) },
+        Some((names, bbox)) => TableHeader {
+            names,
+            external: true,
+            bbox: Some(bbox),
+        },
         None => TableHeader {
-            names: matrix[0].iter().enumerate().map(|(i, n)| col_name(i, n)).collect(),
+            names: matrix[0]
+                .iter()
+                .enumerate()
+                .map(|(i, n)| col_name(i, n))
+                .collect(),
             external: false,
             bbox: None,
         },
     };
-    Table { grid, matrix, cover, header }
+    Table {
+        grid,
+        matrix,
+        cover,
+        header,
+    }
 }

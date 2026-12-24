@@ -17,6 +17,7 @@ mod headers;
 mod inline;
 mod lines;
 mod normalize;
+mod option_kinds;
 mod options;
 mod page;
 mod pages;
@@ -30,7 +31,9 @@ pub use error::Error;
 #[cfg(feature = "parallel")]
 pub use exec::Rayon;
 pub use exec::{Executor, Sequential};
-pub use headers::{prefix, HeaderSource, IdentifyHeaders, NoHeaders, SizeHistogram, SpanRef, TocEntry, TocHeaders};
+pub use headers::{
+    prefix, HeaderSource, IdentifyHeaders, NoHeaders, SizeHistogram, SpanRef, TocEntry, TocHeaders,
+};
 pub use options::{HdrInfo, Margins, Options, PageSelection, TableOutput, TableStrategy};
 pub use page::{render_page, PageInput, PageOutput};
 pub use pages::resolve_pages;
@@ -50,12 +53,27 @@ pub struct DocumentInput<'a> {
 }
 
 /// Build the header source for `hdr_info` (the document-wide scan runs on the executor).
-pub fn header_source<E: Executor>(doc: &DocumentInput<'_>, o: &Options, exec: &E) -> Arc<dyn HeaderSource + Send + Sync> {
+pub fn header_source<E: Executor>(
+    doc: &DocumentInput<'_>,
+    o: &Options,
+    exec: &E,
+) -> Arc<dyn HeaderSource + Send + Sync> {
     match &o.hdr_info {
-        HdrInfo::Identify { body_limit, max_levels } => {
-            let hists = exec.map(doc.pages.len(), |i| SizeHistogram::from_page(doc.pages[i].text, o.fontsize_limit));
-            let merged = hists.iter().fold(SizeHistogram::default(), |acc, h| acc.merge(h));
-            Arc::new(IdentifyHeaders::from_histogram(&merged, *body_limit, *max_levels))
+        HdrInfo::Identify {
+            body_limit,
+            max_levels,
+        } => {
+            let hists = exec.map(doc.pages.len(), |i| {
+                SizeHistogram::from_page(doc.pages[i].text, o.fontsize_limit)
+            });
+            let merged = hists
+                .iter()
+                .fold(SizeHistogram::default(), |acc, h| acc.merge(h));
+            Arc::new(IdentifyHeaders::from_histogram(
+                &merged,
+                *body_limit,
+                *max_levels,
+            ))
         }
         HdrInfo::Disabled => Arc::new(NoHeaders),
         HdrInfo::Toc => Arc::new(TocHeaders::new(doc.toc)),
@@ -63,18 +81,28 @@ pub fn header_source<E: Executor>(doc: &DocumentInput<'_>, o: &Options, exec: &E
     }
 }
 
-fn render_selected<E: Executor>(doc: &DocumentInput<'_>, o: &Options, exec: &E) -> Result<(Vec<u32>, Vec<PageOutput>), Error> {
+fn render_selected<E: Executor>(
+    doc: &DocumentInput<'_>,
+    o: &Options,
+    exec: &E,
+) -> Result<(Vec<u32>, Vec<PageOutput>), Error> {
     let o = o.resolve()?;
     let selected = resolve_pages(&o.pages, doc.pages.len() as u32)?;
     let headers = header_source(doc, &o, exec);
     let h: &(dyn HeaderSource + Sync) = &*headers;
-    let outs = exec.map(selected.len(), |k| render_page(&doc.pages[selected[k] as usize], h, &o));
+    let outs = exec.map(selected.len(), |k| {
+        render_page(&doc.pages[selected[k] as usize], h, &o)
+    });
     Ok((selected, outs))
 }
 
 /// `to_markdown(..., page_chunks=False)`: all selected pages joined, with separators when
 /// `page_separators` is set.
-pub fn to_markdown<E: Executor>(doc: &DocumentInput<'_>, o: &Options, exec: &E) -> Result<String, Error> {
+pub fn to_markdown<E: Executor>(
+    doc: &DocumentInput<'_>,
+    o: &Options,
+    exec: &E,
+) -> Result<String, Error> {
     let (selected, outs) = render_selected(doc, o, exec)?;
     let mut s = String::with_capacity(outs.iter().map(|p| p.text.len() + 32).sum());
     for (pno, out) in selected.iter().zip(&outs) {
@@ -87,7 +115,11 @@ pub fn to_markdown<E: Executor>(doc: &DocumentInput<'_>, o: &Options, exec: &E) 
 }
 
 /// `to_markdown(..., page_chunks=True)` (also forced by `extract_words`).
-pub fn to_page_chunks<E: Executor>(doc: &DocumentInput<'_>, o: &Options, exec: &E) -> Result<Vec<PageChunk>, Error> {
+pub fn to_page_chunks<E: Executor>(
+    doc: &DocumentInput<'_>,
+    o: &Options,
+    exec: &E,
+) -> Result<Vec<PageChunk>, Error> {
     let (selected, outs) = render_selected(doc, o, exec)?;
     Ok(selected
         .iter()
@@ -99,7 +131,12 @@ pub fn to_page_chunks<E: Executor>(doc: &DocumentInput<'_>, o: &Options, exec: &
             }
             PageChunk {
                 page: pno + 1,
-                toc_items: doc.toc.iter().filter(|e| e.page == i64::from(pno) + 1).cloned().collect(),
+                toc_items: doc
+                    .toc
+                    .iter()
+                    .filter(|e| e.page == i64::from(pno) + 1)
+                    .cloned()
+                    .collect(),
                 tables: out.tables,
                 images: doc.pages[pno as usize].images.to_vec(),
                 graphics: out.graphics,

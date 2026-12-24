@@ -37,7 +37,11 @@ fn fabs(x: f32) -> f32 {
 }
 
 fn push(out: &mut Vec<Edge>, pos: f32, a: f32, b: f32) {
-    out.push(Edge { pos, a: a.min(b), b: a.max(b) });
+    out.push(Edge {
+        pos,
+        a: a.min(b),
+        b: a.max(b),
+    });
 }
 
 /// Collect raw edges from the drawings.
@@ -110,7 +114,10 @@ pub fn merge(mut edges: Vec<Edge>, s: &TableSettings) -> Vec<Edge> {
 /// The merged rules of a page.
 pub fn page_edges<'a>(drawings: impl IntoIterator<Item = &'a Drawing>, s: &TableSettings) -> Edges {
     let raw = raw_edges(drawings, s);
-    Edges { h: merge(raw.h, s), v: merge(raw.v, s) }
+    Edges {
+        h: merge(raw.h, s),
+        v: merge(raw.v, s),
+    }
 }
 
 #[cfg(test)]
@@ -136,7 +143,11 @@ mod tests {
     fn collinear_pieces_join_and_close_lines_snap() {
         let s = TableSettings::new(true);
         let l = |x0, y0, x1, y1| Segment::Line(Point { x: x0, y: y0 }, Point { x: x1, y: y1 });
-        let d = drawing(vec![l(0.0, 10.0, 50.0, 10.0), l(51.0, 11.0, 100.0, 11.0)], None, Some(0));
+        let d = drawing(
+            vec![l(0.0, 10.0, 50.0, 10.0), l(51.0, 11.0, 100.0, 11.0)],
+            None,
+            Some(0),
+        );
         let e = page_edges(&[d], &s);
         assert_eq!(e.h.len(), 1);
         assert_eq!((e.h[0].a, e.h[0].b), (0.0, 100.0));
@@ -145,8 +156,16 @@ mod tests {
 
     #[test]
     fn strict_ignores_fill_only_backgrounds_but_lines_uses_them() {
-        let bg = drawing(vec![Segment::Rect(Rect::new(0.0, 0.0, 100.0, 50.0))], Some(0xeeeeee), None);
-        let thin = drawing(vec![Segment::Rect(Rect::new(0.0, 60.0, 100.0, 61.0))], Some(0), None);
+        let bg = drawing(
+            vec![Segment::Rect(Rect::new(0.0, 0.0, 100.0, 50.0))],
+            Some(0xeeeeee),
+            None,
+        );
+        let thin = drawing(
+            vec![Segment::Rect(Rect::new(0.0, 60.0, 100.0, 61.0))],
+            Some(0),
+            None,
+        );
         let strict = page_edges(&[bg.clone(), thin.clone()], &TableSettings::new(true));
         assert_eq!((strict.h.len(), strict.v.len()), (1, 0));
         let lines = page_edges(&[bg, thin], &TableSettings::new(false));

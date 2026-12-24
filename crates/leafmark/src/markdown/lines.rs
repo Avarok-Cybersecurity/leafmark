@@ -79,7 +79,9 @@ pub fn build_lines(page: &TextPage, frame: &Frame, keep: &[bool]) -> PageLines {
     let mut raw: Vec<Piece> = Vec::new();
     let mut cands: Vec<Cand> = Vec::new();
     for block in &page.blocks {
-        let BlockKind::Text(range) = &block.kind else { continue };
+        let BlockKind::Text(range) = &block.kind else {
+            continue;
+        };
         raw.clear();
         cands.clear();
         for (n, li) in range.clone().enumerate() {
@@ -97,24 +99,45 @@ pub fn build_lines(page: &TextPage, frame: &Frame, keep: &[bool]) -> PageLines {
                     baseline = frame.point(s.origin).y;
                 }
                 bbox = Some(bbox.map_or(r, |b| b.union(&r)));
-                raw.push(Piece { span: si, start: s.chars.start, end: s.chars.end });
+                raw.push(Piece {
+                    span: si,
+                    start: s.chars.start,
+                    end: s.chars.end,
+                });
             }
-            let blank = raw[start..].iter().all(|p| chars_of(page, p).iter().all(|c| c.c.is_whitespace()));
+            let blank = raw[start..]
+                .iter()
+                .all(|p| chars_of(page, p).iter().all(|c| c.c.is_whitespace()));
             match bbox {
-                Some(bbox) if !blank => cands.push(Cand { pieces: start..raw.len(), bbox, baseline, line_no: n as u32 }),
+                Some(bbox) if !blank => cands.push(Cand {
+                    pieces: start..raw.len(),
+                    bbox,
+                    baseline,
+                    line_no: n as u32,
+                }),
                 _ => raw.truncate(start),
             }
         }
         if cands.is_empty() {
             continue;
         }
-        cands.sort_by(|a, b| a.baseline.total_cmp(&b.baseline).then(a.bbox.x0.total_cmp(&b.bbox.x0)));
+        cands.sort_by(|a, b| {
+            a.baseline
+                .total_cmp(&b.baseline)
+                .then(a.bbox.x0.total_cmp(&b.bbox.x0))
+        });
         push_block(page, &mut out, &raw, &mut cands, block.number);
     }
     out
 }
 
-fn push_block(page: &TextPage, out: &mut PageLines, raw: &[Piece], cands: &mut [Cand], number: u32) {
+fn push_block(
+    page: &TextPage,
+    out: &mut PageLines,
+    raw: &[Piece],
+    cands: &mut [Cand],
+    number: u32,
+) {
     let block = out.blocks.len() as u32;
     let first_line = out.lines.len() as u32;
     let mut i = 0;
@@ -129,7 +152,11 @@ fn push_block(page: &TextPage, out: &mut PageLines, raw: &[Piece], cands: &mut [
         let mut bbox = cands[i].bbox;
         for (k, c) in cands[i..j].iter().enumerate() {
             if k > 0 {
-                out.pieces.push(Piece { span: SPACE, start: 0, end: 0 });
+                out.pieces.push(Piece {
+                    span: SPACE,
+                    start: 0,
+                    end: 0,
+                });
             }
             out.pieces.extend_from_slice(&raw[c.pieces.clone()]);
             bbox = bbox.union(&c.bbox);
@@ -145,13 +172,26 @@ fn push_block(page: &TextPage, out: &mut PageLines, raw: &[Piece], cands: &mut [
             prev.pieces.end = end;
             prev.bbox = prev.bbox.union(&bbox);
         } else {
-            out.lines.push(OutLine { pieces: start..end, bbox, block, line_no });
+            out.lines.push(OutLine {
+                pieces: start..end,
+                bbox,
+                block,
+                line_no,
+            });
         }
         i = j;
     }
     let lines = first_line..out.lines.len() as u32;
-    let bbox = out.lines[lines.start as usize..].iter().fold(out.lines[lines.start as usize].bbox, |b, l| b.union(&l.bbox));
-    out.blocks.push(OutBlock { lines, bbox, number });
+    let bbox = out.lines[lines.start as usize..]
+        .iter()
+        .fold(out.lines[lines.start as usize].bbox, |b, l| {
+            b.union(&l.bbox)
+        });
+    out.blocks.push(OutBlock {
+        lines,
+        bbox,
+        number,
+    });
 }
 
 fn same_baseline(a: &Cand, b: &Cand) -> bool {

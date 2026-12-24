@@ -97,7 +97,10 @@ impl IdentifyHeaders {
     /// Level for a font size (0 = body).
     pub fn level_for_size(&self, size: f32) -> u8 {
         let r = round_size(size);
-        self.levels.iter().find(|&&(s, _)| s == r).map_or(0, |&(_, l)| l)
+        self.levels
+            .iter()
+            .find(|&&(s, _)| s == r)
+            .map_or(0, |&(_, l)| l)
     }
 }
 
@@ -135,7 +138,15 @@ mod tests {
     #[test]
     fn headings_pdf_table() {
         // A1.4: body 11, limit 12 → {24:#, 18:##, 14:###, 13:####}, body_limit 12.
-        let h = hist(&[(24, 13), (11, 600), (18, 17), (14, 12), (13, 14), (8, 16), (2, 16)]);
+        let h = hist(&[
+            (24, 13),
+            (11, 600),
+            (18, 17),
+            (14, 12),
+            (13, 14),
+            (8, 16),
+            (2, 16),
+        ]);
         let t = IdentifyHeaders::from_histogram(&h, 12.0, 6);
         assert_eq!(t.header_id(), &[(24, 1), (18, 2), (14, 3), (13, 4)]);
         assert_eq!(t.body_limit, 12);

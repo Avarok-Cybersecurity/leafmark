@@ -57,10 +57,20 @@ pub fn decoration_rules<'a>(drawings: impl IntoIterator<Item = &'a Drawing>) -> 
         for seg in &d.items {
             match *seg {
                 Segment::Line(p, q) if d.stroke.is_some() && p.y == q.y => {
-                    v.push(HRule { y: p.y, x0: p.x.min(q.x), x1: p.x.max(q.x) });
+                    v.push(HRule {
+                        y: p.y,
+                        x0: p.x.min(q.x),
+                        x1: p.x.max(q.x),
+                    });
                 }
-                Segment::Rect(r) if r.height() <= DECORATION_MAX_THICKNESS && r.width() > r.height() => {
-                    v.push(HRule { y: (r.y0 + r.y1) / 2.0, x0: r.x0, x1: r.x1 });
+                Segment::Rect(r)
+                    if r.height() <= DECORATION_MAX_THICKNESS && r.width() > r.height() =>
+                {
+                    v.push(HRule {
+                        y: (r.y0 + r.y1) / 2.0,
+                        x0: r.x0,
+                        x1: r.x1,
+                    });
                 }
                 _ => {}
             }
@@ -95,13 +105,21 @@ pub fn decoration(rules: &[HRule], baseline: f32, size: f32, x0: f32, x1: f32) -
 
 /// The style of every span. `fake_bold` comes from de-duplication; `rules` is empty when
 /// vector graphics are disabled.
-pub fn span_styles(page: &TextPage, fake_bold: &[bool], rules: &[HRule], links: &[Link]) -> Vec<SpanStyle> {
+pub fn span_styles(
+    page: &TextPage,
+    fake_bold: &[bool],
+    rules: &[HRule],
+    links: &[Link],
+) -> Vec<SpanStyle> {
     page.spans
         .iter()
         .enumerate()
         .map(|(i, s)| {
             let mut m = 0;
-            if s.flags & font_flags::BOLD != 0 || s.char_flags & char_flags::BOLD != 0 || fake_bold[i] {
+            if s.flags & font_flags::BOLD != 0
+                || s.char_flags & char_flags::BOLD != 0
+                || fake_bold[i]
+            {
                 m |= markup::BOLD;
             }
             if s.flags & font_flags::ITALIC != 0 {
@@ -124,8 +142,13 @@ pub fn span_styles(page: &TextPage, fake_bold: &[bool], rules: &[HRule], links: 
                 .iter()
                 .position(|l| l.uri.is_some() && !l.from.intersect(&s.bbox).is_empty())
                 .map_or(NO_LINK, |p| p as u32);
-            let unmapped = s.char_flags & (char_flags::UNICODE_IS_CID | char_flags::UNICODE_IS_GID) != 0;
-            SpanStyle { markup: m, link, unmapped }
+            let unmapped =
+                s.char_flags & (char_flags::UNICODE_IS_CID | char_flags::UNICODE_IS_GID) != 0;
+            SpanStyle {
+                markup: m,
+                link,
+                unmapped,
+            }
         })
         .collect()
 }
@@ -136,8 +159,22 @@ mod tests {
 
     #[test]
     fn rule_below_the_baseline_underlines_and_through_the_middle_strikes() {
-        let rules = [HRule { y: 101.0, x0: 0.0, x1: 50.0 }, HRule { y: 196.0, x0: 0.0, x1: 50.0 }];
-        assert_eq!(decoration(&rules, 100.0, 11.0, 0.0, 40.0), markup::UNDERLINE);
+        let rules = [
+            HRule {
+                y: 101.0,
+                x0: 0.0,
+                x1: 50.0,
+            },
+            HRule {
+                y: 196.0,
+                x0: 0.0,
+                x1: 50.0,
+            },
+        ];
+        assert_eq!(
+            decoration(&rules, 100.0, 11.0, 0.0, 40.0),
+            markup::UNDERLINE
+        );
         assert_eq!(decoration(&rules, 200.0, 11.0, 0.0, 40.0), markup::STRIKE);
         assert_eq!(decoration(&rules, 150.0, 11.0, 0.0, 40.0), 0);
         // A rule covering less than half the span does not decorate it.

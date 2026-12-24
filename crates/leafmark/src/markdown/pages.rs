@@ -45,6 +45,9 @@ mod tests {
 
     #[test]
     fn all_is_every_page() {
-        assert_eq!(resolve_pages(&PageSelection::All, 3).unwrap(), vec![0, 1, 2]);
+        assert_eq!(
+            resolve_pages(&PageSelection::All, 3).unwrap(),
+            vec![0, 1, 2]
+        );
     }
 }
