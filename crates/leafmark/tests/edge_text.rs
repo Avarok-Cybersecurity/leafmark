@@ -16,17 +16,26 @@ fn ligature_glyph_names_are_kept() {
 
 #[test]
 fn soft_hyphen_reads_as_hyphen() {
-    assert_eq!(text_of(r"BT /F1 12 Tf 72 700 Td (co\255) Tj 0 -14 Td (operate soft) Tj ET"), "co-\noperate soft\n");
+    assert_eq!(
+        text_of(r"BT /F1 12 Tf 72 700 Td (co\255) Tj 0 -14 Td (operate soft) Tj ET"),
+        "co-\noperate soft\n"
+    );
 }
 
 #[test]
 fn char_spacing_inserts_spaces() {
-    assert_eq!(text_of("BT /F1 12 Tf 3 Tc 72 700 Td (Char spaced) Tj ET"), "C h a r s p a c e d\n");
+    assert_eq!(
+        text_of("BT /F1 12 Tf 3 Tc 72 700 Td (Char spaced) Tj ET"),
+        "C h a r s p a c e d\n"
+    );
 }
 
 #[test]
 fn word_spacing_breaks_lines() {
-    assert_eq!(text_of("BT /F1 12 Tf 20 Tw 72 700 Td (Word spaced text) Tj ET"), "Word \nspaced \ntext\n");
+    assert_eq!(
+        text_of("BT /F1 12 Tf 20 Tw 72 700 Td (Word spaced text) Tj ET"),
+        "Word \nspaced \ntext\n"
+    );
 }
 
 #[test]
@@ -38,7 +47,8 @@ fn render_mode_seven_is_never_text() {
 
 #[test]
 fn text_outside_the_cropbox_is_absent() {
-    let mut p = Page::new("BT /F1 12 Tf 72 100 Td (below) Tj ET BT /F1 12 Tf 700 600 Td (right) Tj ET");
+    let mut p =
+        Page::new("BT /F1 12 Tf 72 100 Td (below) Tj ET BT /F1 12 Tf 700 600 Td (right) Tj ET");
     p.page_extra = "/CropBox [0 300 612 792]";
     assert_eq!(text(p.bytes()), "");
 }
@@ -51,12 +61,18 @@ fn clip_path_removes_glyphs() {
 
 #[test]
 fn undefined_winansi_code_passes_through() {
-    assert_eq!(text_of(r"BT /F1 12 Tf 72 700 Td (tab\011here) Tj ET"), "tab\there\n");
+    assert_eq!(
+        text_of(r"BT /F1 12 Tf 72 700 Td (tab\011here) Tj ET"),
+        "tab\there\n"
+    );
 }
 
 #[test]
 fn winansi_specials() {
-    assert_eq!(text_of(r"BT /F1 12 Tf 72 700 Td (\200 \223q\224 \226 \205 \351 \337) Tj ET"), "€ “q” – … é ß\n");
+    assert_eq!(
+        text_of(r"BT /F1 12 Tf 72 700 Td (\200 \223q\224 \226 \205 \351 \337) Tj ET"),
+        "€ “q” – … é ß\n"
+    );
 }
 
 #[test]
@@ -69,7 +85,9 @@ fn symbol_builtin_encoding() {
 #[test]
 fn macroman_and_standard_encodings() {
     let mut p = Page::new(r"BT /F1 12 Tf 72 700 Td (\216\245\322\323) Tj ET");
-    p.fonts[0].1 = "<< /Type /Font /Subtype /Type1 /BaseFont /Times-Roman /Encoding /MacRomanEncoding >>".into();
+    p.fonts[0].1 =
+        "<< /Type /Font /Subtype /Type1 /BaseFont /Times-Roman /Encoding /MacRomanEncoding >>"
+            .into();
     assert_eq!(text(p.bytes()), "é•“”\n");
     let mut p = Page::new(r"BT /F1 12 Tf 72 700 Td (\047\140\244) Tj ET");
     p.fonts[0].1 = "<< /Type /Font /Subtype /Type1 /BaseFont /Times-Roman >>".into();
@@ -78,7 +96,8 @@ fn macroman_and_standard_encodings() {
 
 #[test]
 fn form_xobject_is_placed_by_its_cm() {
-    let mut p = Page::new("BT /F1 12 Tf 72 700 Td (Before form) Tj ET q 1 0 0 1 72 500 cm /Fx Do Q");
+    let mut p =
+        Page::new("BT /F1 12 Tf 72 700 Td (Before form) Tj ET q 1 0 0 1 72 500 cm /Fx Do Q");
     p.resources_extra = "/XObject << /Fx 6 0 R >>";
     p.extra_objects.push(support::stream(
         b"BT /F1 12 Tf 10 0 Td (In form) Tj ET",
@@ -115,7 +134,11 @@ fn empty_content_gives_empty_text() {
 
 #[test]
 fn gap_spaces_and_line_breaks() {
-    let tj = |v: u32| text_of(&format!("BT /F1 10 Tf 100 700 Td [(Hello) -{v} (World)] TJ ET"));
+    let tj = |v: u32| {
+        text_of(&format!(
+            "BT /F1 10 Tf 100 700 Td [(Hello) -{v} (World)] TJ ET"
+        ))
+    };
     assert_eq!(tj(140), "HelloWorld\n");
     assert_eq!(tj(150), "Hello World\n");
     assert_eq!(tj(790), "Hello World\n");
@@ -139,22 +162,37 @@ fn large_gaps_are_their_own_span() {
 
 #[test]
 fn combining_marks_join_the_previous_character() {
-    let mut p = Page::new(r"BT /F1 10 Tf 100 700 Td (abc) Tj ET BT /F2 10 Tf 150 720 Td (\001) Tj ET");
-    p.fonts.push(("F2", "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /FirstChar 1 /LastChar 1 \
-        /Widths [0] /Encoding << /Differences [1 /uni0302] >> >>".into()));
+    let mut p =
+        Page::new(r"BT /F1 10 Tf 100 700 Td (abc) Tj ET BT /F2 10 Tf 150 720 Td (\001) Tj ET");
+    p.fonts.push((
+        "F2",
+        "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /FirstChar 1 /LastChar 1 \
+        /Widths [0] /Encoding << /Differences [1 /uni0302] >> >>"
+            .into(),
+    ));
     assert_eq!(text(p.bytes()), "ab\u{63}\u{302}\n");
 }
 
 #[test]
 fn overprinted_repeat_is_dropped() {
-    let one = |dx: f32| text_of(&format!("BT /F1 10 Tf 100 700 Td (a)Tj ET BT /F1 10 Tf {} 700 Td (a)Tj ET", 100.0 + dx));
+    let one = |dx: f32| {
+        text_of(&format!(
+            "BT /F1 10 Tf 100 700 Td (a)Tj ET BT /F1 10 Tf {} 700 Td (a)Tj ET",
+            100.0 + dx
+        ))
+    };
     assert_eq!(one(0.9), "a\n");
     assert_eq!(one(1.1), "aa\n");
 }
 
 #[test]
 fn vertical_tolerance_is_eight_tenths_of_the_smaller_size() {
-    let pair = |dy: f32| text_of(&format!("BT /F1 20 Tf 100 700 Td (Big)Tj ET BT /F1 10 Tf 131.1 {} Td (s)Tj ET", 700.0 - dy));
+    let pair = |dy: f32| {
+        text_of(&format!(
+            "BT /F1 20 Tf 100 700 Td (Big)Tj ET BT /F1 10 Tf 131.1 {} Td (s)Tj ET",
+            700.0 - dy
+        ))
+    };
     assert_eq!(pair(7.9), "Big s\n");
     assert_eq!(pair(8.1), "Big\ns\n");
 }
@@ -163,9 +201,13 @@ fn vertical_tolerance_is_eight_tenths_of_the_smaller_size() {
 fn block_continues_only_for_lines_starting_no_further_right() {
     let two = |x2: f32| {
         let p = Page::new(Box::leak(
-            format!("BT /F1 10 Tf 100 700 Td (one) Tj ET BT /F1 10 Tf {x2} 688 Td (two) Tj ET").into_boxed_str(),
+            format!("BT /F1 10 Tf 100 700 Td (one) Tj ET BT /F1 10 Tf {x2} 688 Td (two) Tj ET")
+                .into_boxed_str(),
         ));
-        support::extract(p.bytes(), leafmark::Mode::Dict).text.blocks.len()
+        support::extract(p.bytes(), leafmark::Mode::Dict)
+            .text
+            .blocks
+            .len()
     };
     assert_eq!(two(100.4), 1);
     assert_eq!(two(101.0), 2);
@@ -174,9 +216,14 @@ fn block_continues_only_for_lines_starting_no_further_right() {
 
 #[test]
 fn clipped_space_is_tested_by_its_baseline() {
-    let at = |t: &str| text_of(Box::leak(
-        format!("q 16.74 171.96 12.9 425.579 re W n BT /F1 1 Tf 0 -9 9 0 16 384.72 Tm ({t})Tj ET Q").into_boxed_str(),
-    ));
+    let at = |t: &str| {
+        text_of(Box::leak(
+            format!(
+                "q 16.74 171.96 12.9 425.579 re W n BT /F1 1 Tf 0 -9 9 0 16 384.72 Tm ({t})Tj ET Q"
+            )
+            .into_boxed_str(),
+        ))
+    };
     assert_eq!(at(" "), "");
     assert_eq!(at("a"), "a\n");
 }

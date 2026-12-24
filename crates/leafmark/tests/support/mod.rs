@@ -26,7 +26,11 @@ pub struct Page<'a> {
 
 impl<'a> Page<'a> {
     pub fn new(content: &'a str) -> Self {
-        Self { content: content.as_bytes(), fonts: vec![("F1", HELVETICA.into())], ..Self::default() }
+        Self {
+            content: content.as_bytes(),
+            fonts: vec![("F1", HELVETICA.into())],
+            ..Self::default()
+        }
     }
 
     /// The object number the first extra object gets.
@@ -79,8 +83,11 @@ pub fn assemble(objs: &[Vec<u8>]) -> Vec<u8> {
         out.extend_from_slice(format!("{o:010} 00000 n \n").as_bytes());
     }
     out.extend_from_slice(
-        format!("trailer\n<< /Size {} /Root 1 0 R >>\nstartxref\n{x}\n%%EOF\n", objs.len() + 1)
-            .as_bytes(),
+        format!(
+            "trailer\n<< /Size {} /Root 1 0 R >>\nstartxref\n{x}\n%%EOF\n",
+            objs.len() + 1
+        )
+        .as_bytes(),
     );
     out
 }
@@ -90,7 +97,9 @@ pub fn open(pdf: Vec<u8>) -> Document {
 }
 
 pub fn extract(pdf: Vec<u8>, mode: Mode) -> PageContent {
-    open(pdf).extract_page(0, &ExtractOptions::for_mode(mode)).expect("page 0")
+    open(pdf)
+        .extract_page(0, &ExtractOptions::for_mode(mode))
+        .expect("page 0")
 }
 
 /// `get_text("text")` with default flags.
@@ -111,7 +120,12 @@ pub fn spans(pdf: Vec<u8>) -> Vec<Vec<String>> {
         .map(|l| {
             p.spans[l.spans.start as usize..l.spans.end as usize]
                 .iter()
-                .map(|s| p.chars[s.chars.start as usize..s.chars.end as usize].iter().map(|c| c.c).collect())
+                .map(|s| {
+                    p.chars[s.chars.start as usize..s.chars.end as usize]
+                        .iter()
+                        .map(|c| c.c)
+                        .collect()
+                })
                 .collect()
         })
         .collect()

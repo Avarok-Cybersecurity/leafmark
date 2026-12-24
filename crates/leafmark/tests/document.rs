@@ -9,21 +9,31 @@ use leafmark::{Document, Error, ExtractOptions, Mode};
 use support::Page;
 
 fn fixture(name: &str) -> Arc<[u8]> {
-    let p = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures").join(name);
+    let p = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("tests/fixtures")
+        .join(name);
     Arc::from(std::fs::read(p).expect("fixture"))
 }
 
 #[test]
 fn empty_and_non_pdf_inputs_are_errors() {
-    assert!(matches!(Document::from_bytes(Arc::from(Vec::new())), Err(Error::EmptyInput)));
-    assert!(matches!(Document::from_bytes(Arc::from(b"hello".to_vec())), Err(Error::NotPdf)));
+    assert!(matches!(
+        Document::from_bytes(Arc::from(Vec::new())),
+        Err(Error::EmptyInput)
+    ));
+    assert!(matches!(
+        Document::from_bytes(Arc::from(b"hello".to_vec())),
+        Err(Error::NotPdf)
+    ));
 }
 
 #[test]
 fn page_out_of_range_is_an_error() {
     let d = support::open(Page::new("").bytes());
     assert_eq!(d.page_count(), 1);
-    let e = d.extract_page(1, &ExtractOptions::for_mode(Mode::Text)).unwrap_err();
+    let e = d
+        .extract_page(1, &ExtractOptions::for_mode(Mode::Text))
+        .unwrap_err();
     assert!(matches!(e, Error::PageOutOfRange { index: 1, count: 1 }));
 }
 
@@ -44,7 +54,10 @@ fn password_protected_aes256() {
     assert!(d.needs_pass());
     assert!(d.is_encrypted());
     assert!(d.metadata().is_none());
-    assert!(matches!(d.extract_page(0, &ExtractOptions::for_mode(Mode::Text)), Err(Error::Encrypted)));
+    assert!(matches!(
+        d.extract_page(0, &ExtractOptions::for_mode(Mode::Text)),
+        Err(Error::Encrypted)
+    ));
     assert_eq!(d.authenticate("bad"), 0);
     assert_eq!(d.authenticate("user"), 2);
     assert!(!d.is_encrypted());
@@ -52,8 +65,13 @@ fn password_protected_aes256() {
     let m = d.metadata().expect("metadata");
     assert_eq!(m.title, "Locked");
     assert_eq!(m.encryption.as_deref(), Some("Standard V5 R6 256-bit AES"));
-    let page = d.extract_page(0, &ExtractOptions::for_mode(Mode::Text)).expect("page");
-    assert_eq!(leafmark::stext::text(&page.text, false, false), "Secret text\n");
+    let page = d
+        .extract_page(0, &ExtractOptions::for_mode(Mode::Text))
+        .expect("page");
+    assert_eq!(
+        leafmark::stext::text(&page.text, false, false),
+        "Secret text\n"
+    );
 }
 
 #[test]
@@ -61,7 +79,10 @@ fn password_protected_rc4_owner_password() {
     let mut d = Document::from_bytes(fixture("rc4-128.pdf")).expect("open");
     assert!(d.needs_pass());
     assert_eq!(d.authenticate("owner"), 4);
-    assert_eq!(d.metadata().expect("metadata").encryption.as_deref(), Some("Standard V2 R3 128-bit RC4"));
+    assert_eq!(
+        d.metadata().expect("metadata").encryption.as_deref(),
+        Some("Standard V2 R3 128-bit RC4")
+    );
 }
 
 #[test]
@@ -69,7 +90,10 @@ fn empty_user_password_opens_directly() {
     let d = Document::from_bytes(fixture("rc4-40-empty-user.pdf")).expect("open");
     assert!(!d.needs_pass());
     assert!(!d.is_encrypted());
-    assert_eq!(d.metadata().expect("metadata").encryption.as_deref(), Some("Standard V1 R2 40-bit RC4"));
+    assert_eq!(
+        d.metadata().expect("metadata").encryption.as_deref(),
+        Some("Standard V1 R2 40-bit RC4")
+    );
 }
 
 #[test]
@@ -96,7 +120,9 @@ fn many_pages(n: usize) -> Vec<u8> {
             )
             .into_bytes(),
         );
-        let c = format!("BT /F1 12 Tf 72 700 Td (Page {i} text) Tj 0 -14 Td [(more) -300 (words)] TJ ET");
+        let c = format!(
+            "BT /F1 12 Tf 72 700 Td (Page {i} text) Tj 0 -14 Td [(more) -300 (words)] TJ ET"
+        );
         objs.push(support::stream(c.as_bytes(), ""));
     }
     support::assemble(&objs)
@@ -121,9 +147,13 @@ fn sequential_pages_in_order() {
 #[test]
 fn parallel_output_is_identical() {
     let d = support::open(many_pages(40));
-    assert_eq!(all_text(&d, &Sequential), all_text(&d, &leafmark::exec::Rayon));
+    assert_eq!(
+        all_text(&d, &Sequential),
+        all_text(&d, &leafmark::exec::Rayon)
+    );
     let opts = ExtractOptions::for_mode(Mode::Dict);
     let seq = Sequential.map_pages(d.page_count(), |i| d.extract_page(i, &opts).expect("page"));
-    let par = leafmark::exec::Rayon.map_pages(d.page_count(), |i| d.extract_page(i, &opts).expect("page"));
+    let par = leafmark::exec::Rayon
+        .map_pages(d.page_count(), |i| d.extract_page(i, &opts).expect("page"));
     assert_eq!(seq, par);
 }
