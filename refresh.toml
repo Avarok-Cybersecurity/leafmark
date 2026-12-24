@@ -1,0 +1,86 @@
+# site/build.mjs reads this file (GeoHarness does not). Values the template cannot derive.
+manifest = "pyproject.toml"
+contact = "contact@avarok.net"
+docsDirs = ["docs", "docs/design"]
+docsDescription = "The {name} documentation: member-by-member compatibility with {replaces.name} {replaces.version} and PyMuPDF's text API, design notes, the proof plan and the benchmark method."
+homeCards = ["How it works", "What this does not prove"]
+
+[replaces]
+name = "pymupdf4llm"
+version = "2.3"
+license = "AGPL-3.0-or-later (or a commercial licence), over MuPDF"
+
+[software]
+programmingLanguage = ["Rust", "Python", "WebAssembly"]
+applicationSubCategory = "Python library"
+
+[accent]
+light = "#3f6212"
+dark = "#a3e635"
+
+[hero]
+headline = "A drop-in for {replaces.name}'s to_markdown, {stat1} faster on one thread."
+lede = "PDF to Markdown and PyMuPDF-shaped text extraction for LLM pipelines, in pure Rust: the same to_markdown call, options and page chunks as pymupdf4llm 2.3's classic engine, the same get_text results as PyMuPDF 2.3, as a Python wheel, a Rust crate and a WebAssembly package. MIT OR Apache-2.0, no unsafe, no MuPDF code."
+actions = [
+  { label = "Get started", href = "/#quick-start" },
+  { label = "See the benchmarks", href = "/#benchmarks" },
+]
+migration = [
+  "# migrating is one line",
+  "-import pymupdf4llm",
+  "+import leafmark as pymupdf4llm",
+]
+
+[[stats]]
+label = "faster Markdown than pymupdf4llm, one thread each"
+sub = "{ours} s vs {theirs} s · ISO 32000-1, 756 pages · classic engine"
+from = { file = "bench/results/v0.1.0.jsonl", key = "package", where = { workload = "to_markdown", doc = "iso32000", threads = 1 }, metric = "median_s", ours = "leafmark", theirs = "pymupdf4llm-classic", better = "lower" }
+
+[[stats]]
+label = "faster than pymupdf4llm's default engine, one thread"
+sub = "{ours} s vs {theirs} s · ISO 32000-1, 756 pages · layout model"
+from = { file = "bench/results/v0.1.0.jsonl", key = "package", where = { workload = "to_markdown", doc = "iso32000", threads = 1 }, metric = "median_s", ours = "leafmark", theirs = "pymupdf4llm", better = "lower" }
+
+[[stats]]
+label = "faster get_text(\"text\") than PyMuPDF, one thread"
+sub = "{ours} s vs {theirs} s · ISO 32000-1, every page"
+from = { file = "bench/results/v0.1.0.jsonl", key = "package", where = { workload = "get_text_text", doc = "iso32000", threads = 1 }, metric = "median_s", ours = "leafmark", theirs = "pymupdf", better = "lower" }
+
+[bench]
+file = "bench/results/v0.1.0.jsonl"
+key = "package"
+where = { workload = "to_markdown", doc = "iso32000", threads = 1 }
+metric = "median_s"
+title = "ISO 32000-1 (756 pages) to Markdown, one thread each"
+caption = "Each bar is the median of 5 fresh processes, each timing one to_markdown call over the whole document after a warm-up, with one thread each. Raw data is committed; the chart is generated from it."
+unit = "seconds per document, lower is better"
+rows = [
+  { match = "leafmark", label = "leafmark 0.1.0", ours = true },
+  { match = "pdf_oxide", label = "pdf_oxide 0.3.79 (own Markdown format)", ours = false },
+  { match = "pymupdf4llm", label = "pymupdf4llm 2.3, default (layout)", ours = false },
+  { match = "pymupdf4llm-classic", label = "pymupdf4llm 2.3, classic", ours = false },
+]
+
+[[nav]]
+label = "Docs"
+href = "/docs/"
+
+[[nav]]
+label = "Benchmarks"
+href = "/#benchmarks"
+
+[[nav]]
+label = "Compatibility"
+href = "/docs/compat/"
+
+[[nav]]
+label = "Rust API"
+href = "{apiDocs}"
+
+[[nav]]
+label = "GitHub"
+href = "{repo}"
+
+[[nav]]
+label = "PyPI"
+href = "{registry}"

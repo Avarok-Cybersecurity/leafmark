@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# CI guards: every tracked source file is at most 250 lines, and every crate forbids unsafe code.
+# CI guards: every tracked source file is at most 250 lines, every crate forbids unsafe code, and
+# every manifest carries the workspace version.
 set -euo pipefail
 limit=250
 offenders=0
@@ -16,5 +17,12 @@ done
 if git grep -n -w 'unsafe' -- 'crates/*.rs' | grep -v 'forbid(unsafe_code)\|unsafe_code = "forbid"'; then
   echo "::error::the word unsafe appears in crate sources"; offenders=$((offenders + 1))
 fi
+# One version: the workspace's. pyproject.toml and the npm manifest must repeat it exactly.
+want=$(sed -n '/^\[workspace.package\]/,/^\[/{s/^version *= *"\([^"]*\)".*/\1/p;}' Cargo.toml)
+py=$(sed -n 's/^version *= *"\([^"]*\)".*/\1/p' pyproject.toml | head -n 1)
+npm=$(sed -n 's/^  "version": "\([^"]*\)".*/\1/p' crates/leafmark-wasm/package.json)
+for pair in "pyproject.toml:$py" "crates/leafmark-wasm/package.json:$npm"; do
+  [ "${pair#*:}" = "$want" ] || { echo "::error file=${pair%%:*}::version ${pair#*:} is not the workspace version ${want}"; offenders=$((offenders + 1)); }
+done
 [ "$offenders" -eq 0 ] || { echo "${offenders} guard failure(s)"; exit 1; }
 echo "guards: all clear"

@@ -4,6 +4,7 @@ build-backend = "maturin"
 
 [project]
 name = "leafmark"
+version = "0.1.0"
 description = "Fast pure-Rust PDF to Markdown and text extraction: a drop-in for pymupdf4llm's to_markdown and PyMuPDF's text API"
 readme = "README.md"
 requires-python = ">=3.9"
@@ -25,7 +26,6 @@ classifiers = [
     "Topic :: Scientific/Engineering :: Artificial Intelligence",
     "Typing :: Typed",
 ]
-dynamic = ["version"]
 
 [project.urls]
 Homepage = "https://leafmark.avarok.net"
