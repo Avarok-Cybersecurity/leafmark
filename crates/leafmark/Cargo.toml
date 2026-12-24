@@ -17,8 +17,8 @@ categories = ["text-processing", "parser-implementations", "wasm", "no-std"]
 default = ["std", "parallel"]
 std = ["hayro-syntax/std", "ttf-parser/std"]
 parallel = ["std", "dep:rayon"]
-# The `leafmark-dump` comparison and profiling binary.
-cli = ["std"]
+# The `leafmark` CLI and the `leafmark-dump` comparison and profiling binary.
+cli = ["std", "parallel"]
 
 [dependencies]
 hayro-syntax = { version = "0.8", default-features = false }
@@ -26,6 +26,11 @@ ttf-parser = { version = "0.25", default-features = false, features = ["opentype
 # Float functions (sqrt, atan2, round) in no_std builds.
 libm = "0.2"
 rayon = { version = "1.10", optional = true }
+
+[[bin]]
+name = "leafmark"
+path = "src/bin/leafmark/main.rs"
+required-features = ["cli"]
 
 [[bin]]
 name = "leafmark-dump"

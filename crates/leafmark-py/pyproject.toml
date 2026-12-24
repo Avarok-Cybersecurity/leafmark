@@ -1,0 +1,37 @@
+[build-system]
+requires = ["maturin>=1.17,<2"]
+build-backend = "maturin"
+
+[project]
+name = "leafmark"
+description = "Fast pure-Rust PDF to Markdown and text extraction: a drop-in for pymupdf4llm's to_markdown and PyMuPDF's text API"
+requires-python = ">=3.9"
+license = "MIT OR Apache-2.0"
+authors = [{ name = "Thomas Braun" }]
+keywords = ["pdf", "markdown", "text-extraction", "pymupdf", "pymupdf4llm", "llm", "rag"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: Implementation :: CPython",
+    "Programming Language :: Rust",
+    "Topic :: Text Processing :: Markup :: Markdown",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Typing :: Typed",
+]
+dynamic = ["version"]
+
+[project.urls]
+Homepage = "https://leafmark.avarok.net"
+Repository = "https://github.com/Avarok-Cybersecurity/leafmark"
+Documentation = "https://leafmark.avarok.net/docs"
+Changelog = "https://github.com/Avarok-Cybersecurity/leafmark/blob/main/CHANGELOG.md"
+
+[tool.maturin]
+python-source = "python"
+module-name = "leafmark._leafmark"
+features = ["pyo3/extension-module"]

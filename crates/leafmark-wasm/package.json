@@ -1,0 +1,51 @@
+{
+  "name": "@avarok/leafmark",
+  "version": "0.1.0",
+  "description": "Fast pure-Rust PDF to Markdown and text extraction for Node.js and browsers (WebAssembly): pymupdf4llm-compatible toMarkdown plus a MuPDF.js-shaped text API",
+  "license": "MIT OR Apache-2.0",
+  "author": "Thomas Braun",
+  "homepage": "https://leafmark.avarok.net",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Avarok-Cybersecurity/leafmark.git",
+    "directory": "crates/leafmark-wasm"
+  },
+  "bugs": {
+    "url": "https://github.com/Avarok-Cybersecurity/leafmark/issues"
+  },
+  "keywords": ["pdf", "markdown", "pdf-to-markdown", "text-extraction", "wasm", "webassembly", "llm", "rag", "pymupdf4llm", "mupdf"],
+  "engines": {
+    "node": ">=18"
+  },
+  "main": "./node/leafmark.js",
+  "module": "./bundler/leafmark.js",
+  "types": "./node/leafmark.d.ts",
+  "exports": {
+    ".": {
+      "node": {
+        "types": "./node/leafmark.d.ts",
+        "default": "./node/leafmark.js"
+      },
+      "default": {
+        "types": "./bundler/leafmark.d.ts",
+        "default": "./bundler/leafmark.js"
+      }
+    },
+    "./web": {
+      "types": "./web/leafmark.d.ts",
+      "default": "./web/leafmark.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "node/",
+    "bundler/",
+    "web/",
+    "LICENSE-MIT",
+    "LICENSE-APACHE"
+  ],
+  "sideEffects": [
+    "./bundler/leafmark.js",
+    "./web/leafmark.js"
+  ]
+}

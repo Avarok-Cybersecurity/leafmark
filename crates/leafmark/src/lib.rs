@@ -8,6 +8,7 @@ extern crate alloc;
 #[cfg(feature = "std")]
 extern crate std;
 
+pub mod api;
 pub mod content;
 pub mod convert;
 pub mod doc;
@@ -18,6 +19,8 @@ pub mod geom;
 pub mod interp;
 pub mod markdown;
 pub mod options;
+#[cfg(feature = "parallel")]
+pub mod pool;
 pub mod stext;
 pub mod tables;
 pub mod text_string;
