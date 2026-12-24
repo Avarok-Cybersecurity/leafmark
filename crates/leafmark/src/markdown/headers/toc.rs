@@ -5,17 +5,7 @@ use alloc::string::String;
 use alloc::vec::Vec;
 
 use super::{HeaderSource, SpanRef};
-
-/// One `get_toc()` entry: `[lvl, title, page]` with a 1-based page.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct TocEntry {
-    /// Outline level, 1-based.
-    pub level: u8,
-    /// Title text.
-    pub title: String,
-    /// 1-based target page (0 or negative when the entry has no page).
-    pub page: i64,
-}
+use crate::doc::TocEntry;
 
 /// Header levels from the outline.
 #[derive(Debug, Clone, Default)]
@@ -34,7 +24,7 @@ impl TocHeaders {
                 (
                     (e.page - 1) as u32,
                     normalise(e.title.chars()),
-                    e.level.clamp(1, 6),
+                    e.level.clamp(1, 6) as u8,
                 )
             })
             .collect();

@@ -136,7 +136,7 @@ pub fn to_page_chunks<E: Executor>(
                 toc_items: doc
                     .toc
                     .iter()
-                    .filter(|e| e.page == i64::from(pno) + 1)
+                    .filter(|e| i64::from(e.page) == i64::from(pno) + 1)
                     .cloned()
                     .collect(),
                 tables: out.tables,

@@ -4,8 +4,9 @@
 mod identify;
 mod toc;
 
+pub use crate::doc::TocEntry;
 pub use identify::{IdentifyHeaders, SizeHistogram};
-pub use toc::{TocEntry, TocHeaders};
+pub use toc::TocHeaders;
 
 use crate::geom::Rect;
 use crate::stext::model::{Span, TextPage};

@@ -179,6 +179,7 @@ fn a1_9_custom_header_source() {
 
 #[test]
 fn a1_10_toc_headers() {
+    use leafmark::doc::TocDest;
     use leafmark::markdown::{to_markdown, DocumentInput, PageInput, Sequential, TocEntry};
     let page = headings_page();
     let inputs = [PageInput {
@@ -193,6 +194,14 @@ fn a1_10_toc_headers() {
         level: 2,
         title: "Sub Size 14".into(),
         page: 1,
+        dest: TocDest {
+            kind: 1,
+            xref: 0,
+            page: 0,
+            to: None,
+            zoom: 0.0,
+            named: None,
+        },
     }];
     let o = Options {
         hdr_info: HdrInfo::Toc,
