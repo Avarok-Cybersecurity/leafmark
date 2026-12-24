@@ -119,7 +119,10 @@ fn a_mark_takes_its_own_font_extent_at_the_previous_baseline_and_grows_the_line(
     .text;
     let mark = t.spans[1].bbox;
     assert_eq!((mark.x0, mark.x1), (106.0, 106.0));
-    assert!((mark.y0 - 80.816).abs() < 1e-3 && (mark.y1 - 95.804).abs() < 1e-3, "{mark:?}");
+    assert!(
+        (mark.y0 - 80.816).abs() < 1e-3 && (mark.y1 - 95.804).abs() < 1e-3,
+        "{mark:?}"
+    );
     assert!((t.lines[0].bbox.y1 - 95.804).abs() < 1e-3);
     let w = stext::words(&t, "", false);
     assert!((w[0].bbox.y1 - 95.804).abs() < 1e-3);
