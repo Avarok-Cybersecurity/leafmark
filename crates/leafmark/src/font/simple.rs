@@ -155,7 +155,13 @@ pub(super) fn load(
     }
 
     let first = dict.get::<i64>(b"FirstChar").unwrap_or(0).clamp(0, 255) as usize;
-    let scale = if is_type3 { font_matrix[0] } else { 0.001 };
+    let units = |w: f32| {
+        if is_type3 {
+            super::truncated_units(w * font_matrix[0] * 1000.0)
+        } else {
+            super::rounded_units(w)
+        }
+    };
     let widths: Vec<f32> = dict
         .get::<Array<'_>>(b"Widths")
         .map(|a| a.iter::<f32>().collect())
@@ -164,7 +170,7 @@ pub(super) fn load(
         let w = c
             .checked_sub(first)
             .and_then(|k| widths.get(k))
-            .map(|w| w * scale);
+            .map(|&w| units(w));
         table[c].width = match (w, d.std14) {
             (Some(w), _) => w,
             (None, Some(i)) => {

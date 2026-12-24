@@ -88,10 +88,10 @@ pub(super) fn read_desc<'a>(fd: Option<&Dict<'a>>, base: &str) -> Desc<'a> {
         flags: style_flags(base, fd, program.as_ref()),
         program,
         std14: std,
-        missing_width: fd
-            .and_then(|d| d.get::<f32>(b"MissingWidth"))
-            .unwrap_or(0.0)
-            / 1000.0,
+        missing_width: super::truncated_units(
+            fd.and_then(|d| d.get::<f32>(b"MissingWidth"))
+                .unwrap_or(0.0),
+        ),
         symbolic: fd_flags & SYMBOLIC != 0,
     }
 }

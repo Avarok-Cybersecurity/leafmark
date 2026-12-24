@@ -151,3 +151,14 @@ pub fn strip_subset(name: &str) -> &str {
 }
 
 pub use desc::load_font;
+
+/// A width in 1/1000 em, kept whole as the reference keeps it: rounded half up (`/Widths`,
+/// `/W`, `/DW`; measured).
+pub(crate) fn rounded_units(w: f32) -> f32 {
+    libm::floorf(w + 0.5) / 1000.0
+}
+
+/// A width in 1/1000 em, truncated (`/MissingWidth` and Type 3 widths; measured).
+pub(crate) fn truncated_units(w: f32) -> f32 {
+    libm::truncf(w) / 1000.0
+}
