@@ -7,7 +7,8 @@ use pyo3::prelude::*;
 use pyo3::types::{PyAny, PyBytes, PyDict, PyList};
 
 use crate::docinfo::{metadata_dict, toc_list};
-use crate::errors::{py_repr, CLOSED};
+use crate::errors::{Origin, CLOSED};
+use crate::ident::Ident;
 use crate::page::Page;
 use crate::source::{self, Source};
 
@@ -26,6 +27,7 @@ pub struct Document {
     inner: Mutex<Option<Shared>>,
     data: Arc<[u8]>,
     name: Option<String>,
+    ident: Ident,
 }
 
 impl Document {
@@ -34,6 +36,7 @@ impl Document {
         let doc = src.open(py)?;
         Ok(Self {
             inner: Mutex::new(Some(Arc::new(RwLock::new(doc)))),
+            ident: Ident::next(matches!(src.origin, Origin::Stream)),
             data: src.data,
             name: src.name,
         })
@@ -51,6 +54,11 @@ impl Document {
     /// `name` as PyMuPDF reports it.
     pub fn name_str(&self) -> Option<&str> {
         self.name.as_deref()
+    }
+
+    /// How `repr` identifies this document.
+    pub fn ident(&self) -> Ident {
+        self.ident
     }
 
     fn page_count_of(&self) -> PyResult<usize> {
@@ -234,10 +242,7 @@ impl Document {
         crate::gettext::all_pages(slf, option, flags, sort, threads)
     }
 
-    fn __repr__(&self, py: Python<'_>) -> String {
-        format!(
-            "Document({})",
-            py_repr(py, self.name.as_deref().unwrap_or(""))
-        )
+    fn __repr__(&self) -> String {
+        self.ident.document_repr(self.name.as_deref())
     }
 }

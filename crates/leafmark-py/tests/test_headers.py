@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import inspect
+import sys
 import threading
 
 import pytest
@@ -84,6 +85,7 @@ def test_identify_headers(sample_path: str) -> None:
         leafmark.IdentifyHeaders(sample_path, max_levels=7)
 
 
+@pytest.mark.skipif(sys.version_info < (3, 10), reason="Python 3.9 has no signature for an extension type's constructor")
 def test_identify_headers_defaults_match_the_core_table() -> None:
     body_limit, max_levels = leafmark._leafmark._header_defaults()
     sig = inspect.signature(leafmark.IdentifyHeaders)

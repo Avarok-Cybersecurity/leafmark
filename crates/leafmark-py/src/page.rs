@@ -100,7 +100,7 @@ impl Page {
     }
 
     fn __repr__(&self) -> String {
-        let name = self.doc.get().name_str().unwrap_or("").to_owned();
-        format!("page {} of <{name}>", self.number)
+        let doc = self.doc.get();
+        doc.ident().page_repr(self.number, doc.name_str())
     }
 }

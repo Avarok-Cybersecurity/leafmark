@@ -11,6 +11,7 @@ mod exec;
 mod geom;
 mod gettext;
 mod headers;
+mod ident;
 mod kwargs;
 mod markdown;
 mod page;

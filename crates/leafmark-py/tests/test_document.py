@@ -148,5 +148,14 @@ def test_tobytes_and_repr(sample_path: str) -> None:
     with leafmark.open(stream=data) as d:
         assert d.tobytes() == data
         assert leafmark.open(stream=d.tobytes()).page_count == 3
-    assert repr(leafmark.open(sample_path)) == f"Document('{sample_path}')"
-    assert repr(leafmark.open(sample_path)[1]) == f"page 1 of <{sample_path}>"
+
+def test_repr_names_the_file_verbatim_and_counts_documents(sample_path: str, tmp_path: pathlib.Path) -> None:
+    odd = tmp_path / "a\\b'q.pdf"
+    odd.write_bytes(pathlib.Path(sample_path).read_bytes())
+    first = leafmark.open(str(odd))
+    assert repr(first) == f"Document('{odd}')"
+    n = int(repr(first[1]).rsplit("doc# ", 1)[1].rstrip(">"))
+    assert repr(first[1]) == f"page 1 of <{odd}, doc# {n}>"
+    memory = leafmark.open(stream=odd.read_bytes())
+    assert repr(memory) == f"Document('None', <memory, doc# {n + 1}>)"
+    assert repr(memory[0]) == f"page 0 of <memory, doc# {n + 1}>"
