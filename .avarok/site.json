@@ -1,6 +1,6 @@
 {
   "generated": "Generated from city.yaml in https://github.com/Avarok-Cybersecurity/avarok-map. Do not edit; open a pull request there.",
-  "generated_from": "bb4caf1c5529cec5c02b4af560e28f649f3e5d39",
+  "generated_from": "c13c9f51a757a20c969df9d59c7add398379e9d7",
   "identity": {
     "category": {
       "id": "copyleft",
@@ -102,6 +102,13 @@
       "name": "geocrumb",
       "site": "https://geocrumb.avarok.net",
       "tagline": "geohashes for Python"
+    },
+    {
+      "headline": "3.14× faster than inferno 0.12.8 from perf output to the finished flame graph, with identical output",
+      "id": "flintstack",
+      "name": "flintstack",
+      "site": "https://flintstack.avarok.net",
+      "tagline": "flame graphs"
     },
     {
       "headline": "LLM inference engine in pure Rust and CUDA, with an OpenAI-compatible server",
@@ -212,34 +219,34 @@
     {
       "benchmark": {
         "headline": "106×–401× faster on one thread and 125×–1,071× faster on 16 cores",
-        "source": "https://github.com/Avarok-Cybersecurity/leafmark/blob/16787ec95b9d26c466d5e2649df6ec3c3ee5f81c/README.md"
+        "source": "https://github.com/Avarok-Cybersecurity/leafmark/blob/48e44625577b97211c5154f98219be379bd02ddc/README.md"
       },
       "license": "AGPL-3.0 or commercial",
       "name": "pymupdf4llm",
       "reasons_obsoleted": [
         {
           "kind": "license",
-          "source": "https://github.com/Avarok-Cybersecurity/leafmark/blob/16787ec95b9d26c466d5e2649df6ec3c3ee5f81c/README.md",
+          "source": "https://github.com/Avarok-Cybersecurity/leafmark/blob/48e44625577b97211c5154f98219be379bd02ddc/README.md",
           "text": "MIT OR Apache-2.0; pymupdf4llm and PyMuPDF wrap MuPDF, which is AGPL-3.0"
         },
         {
           "kind": "speed",
-          "source": "https://github.com/Avarok-Cybersecurity/leafmark/blob/16787ec95b9d26c466d5e2649df6ec3c3ee5f81c/README.md",
+          "source": "https://github.com/Avarok-Cybersecurity/leafmark/blob/48e44625577b97211c5154f98219be379bd02ddc/README.md",
           "text": "106×–401× faster than pymupdf4llm 2.3 on one thread"
         },
         {
           "kind": "pure-rust",
-          "source": "https://github.com/Avarok-Cybersecurity/leafmark/blob/16787ec95b9d26c466d5e2649df6ec3c3ee5f81c/README.md",
+          "source": "https://github.com/Avarok-Cybersecurity/leafmark/blob/48e44625577b97211c5154f98219be379bd02ddc/README.md",
           "text": "Pure Rust: no MuPDF"
         },
         {
           "kind": "wasm",
-          "source": "https://github.com/Avarok-Cybersecurity/leafmark/blob/16787ec95b9d26c466d5e2649df6ec3c3ee5f81c/README.md",
+          "source": "https://github.com/Avarok-Cybersecurity/leafmark/blob/48e44625577b97211c5154f98219be379bd02ddc/README.md",
           "text": "Builds for wasm32-unknown-unknown, packaged for Node, bundlers and the web"
         },
         {
           "kind": "api-compat",
-          "source": "https://github.com/Avarok-Cybersecurity/leafmark/blob/16787ec95b9d26c466d5e2649df6ec3c3ee5f81c/README.md",
+          "source": "https://github.com/Avarok-Cybersecurity/leafmark/blob/48e44625577b97211c5154f98219be379bd02ddc/README.md",
           "text": "A drop-in for pymupdf4llm's to_markdown with the classic engine"
         }
       ],
