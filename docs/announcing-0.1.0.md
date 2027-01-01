@@ -9,7 +9,7 @@ corpus against 292.5 s, Apple M3 Max), and `get_text` runs 2.4× to 18× faster 
 ships as a Python wheel, a Rust crate and a WebAssembly package, and contains no MuPDF code.
 
 ```sh
-pip install leafmark
+pip install leafmark==0.1.1
 ```
 
 ```python
@@ -69,7 +69,7 @@ in 0.1.0; neither is OCR, editing or non-PDF input.
 pymupdf4llm and PyMuPDF wrap MuPDF, which is licensed under the AGPL-3.0 or a commercial licence. leafmark was written
 independently, from a behavioural specification, the public documentation and ISO 32000, and is licensed MIT OR
 Apache-2.0, so it can go into closed-source products and hosted services. The core is `no_std` with no `unsafe`
-code, and compiles to WebAssembly for browsers and Node (`npm install @avarok/leafmark`).
+code, and compiles to WebAssembly for browsers and Node (`npm install --save-exact @avarok/leafmark@0.1.1`).
 
 ## What this does not prove
 
