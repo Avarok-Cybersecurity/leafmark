@@ -24,5 +24,6 @@ npm=$(sed -n 's/^  "version": "\([^"]*\)".*/\1/p' crates/leafmark-wasm/package.j
 for pair in "pyproject.toml:$py" "crates/leafmark-wasm/package.json:$npm"; do
   [ "${pair#*:}" = "$want" ] || { echo "::error file=${pair%%:*}::version ${pair#*:} is not the workspace version ${want}"; offenders=$((offenders + 1)); }
 done
+bash scripts/check-pins.sh || offenders=$((offenders + 1))
 [ "$offenders" -eq 0 ] || { echo "${offenders} guard failure(s)"; exit 1; }
 echo "guards: all clear"

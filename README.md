@@ -33,9 +33,9 @@ The same `to_markdown(doc, pages=..., page_chunks=..., ...)` call, options, `pag
 **How fast.** On one thread, leafmark converts the 15-document benchmark corpus to Markdown **106×–401× faster** than pymupdf4llm 2.3's classic engine, and with all 16 cores **125×–1,071× faster** (Apple M3 Max). The whole corpus (1,883 pages) takes 0.54 s on all cores and 1.42 s on one, against 292.5 s. `get_text` is faster than PyMuPDF on every document too. Fidelity is in the same section: speed is never quoted without it. Details in [Benchmarks](#benchmarks).
 
 ```sh
-pip install leafmark          # Python 3.9+, wheels for Linux, macOS and Windows
-cargo add leafmark            # Rust
-npm install @avarok/leafmark  # browsers and Node (WebAssembly)
+pip install leafmark==0.1.1                       # Python 3.9+, wheels for Linux, macOS and Windows
+cargo add leafmark@=0.1.1                         # Rust
+npm install --save-exact @avarok/leafmark@0.1.1   # browsers and Node (WebAssembly)
 ```
 
 ## Quick start
@@ -54,9 +54,8 @@ with leafmark.open("paper.pdf") as doc:
 ```
 
 Command line (the crate's `cli` feature):
-
 ```sh
-cargo install leafmark --features cli
+cargo install leafmark@0.1.1 --features cli
 leafmark paper.pdf -o paper.md --pages 1-10
 ```
 
@@ -97,7 +96,7 @@ Change the import; no call changes:
   md = pymupdf4llm.to_markdown("input.pdf", pages=[0, 1, 2], page_chunks=False)
 ```
 
-For PyMuPDF text extraction, the same applies (`import leafmark as pymupdf`, or `as fitz`), as long as the code stays within the text surface. Code that opens a document with PyMuPDF and passes it to `to_markdown` keeps working: any object with `tobytes()` is accepted.
+The pin is exact, so no later version reaches you before you choose it. For PyMuPDF text extraction, the same applies (`import leafmark as pymupdf`, or `as fitz`), as long as the code stays within the text surface. Code that opens a document with PyMuPDF and passes it to `to_markdown` keeps working: any object with `tobytes()` is accepted.
 
 What a caller can notice ([docs/COMPAT.md](docs/COMPAT.md) has one row per member):
 
@@ -187,6 +186,7 @@ Every workload and contender: [docs/BENCHMARKS.md](docs/BENCHMARKS.md). Raw data
 | written in | Rust | C (MuPDF) + Python | Rust | Python |
 | pymupdf4llm-compatible Markdown | yes (classic engine) | yes | no (its own format) | no Markdown |
 | PyMuPDF `get_text` shapes | text, words, blocks, dict, rawdict | all | no | no |
+| [dependencies](docs/DEPENDENCIES.md), all levels, PyPI | 36, all inside the wheel | 11 or more: what is inside its wheels is not published | not counted | not counted |
 | parallel pages | yes | no | no | no |
 | WebAssembly | yes | MuPDF.js (AGPL) | no | no |
 
